@@ -1,0 +1,134 @@
+import { createClient } from "@/lib/supabase/server"
+import { getUserActivityHistory, getUserJoinedActivities } from "@/lib/actions"
+import { redirect } from "next/navigation"
+import Link from "next/link"
+import { Calendar, MapPin, Check, Users } from "lucide-react"
+import { SignOutButton } from "./sign-out-button"
+
+export default async function ProfilePage() {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+
+  if (!user) {
+    redirect("/auth/login")
+  }
+
+  const [activityHistory, joinedActivities] = await Promise.all([
+    getUserActivityHistory(),
+    getUserJoinedActivities(),
+  ])
+
+  return (
+    <div className="px-4 py-8">
+      <header className="mb-8">
+        <div className="flex items-center justify-between mb-2">
+          <p className="text-[10px] text-muted-foreground uppercase tracking-[0.3em]">
+            Private
+          </p>
+          <SignOutButton />
+        </div>
+        <h1 className="text-xl font-medium text-foreground tracking-tight">
+          Your Profile
+        </h1>
+        <p className="text-xs text-muted-foreground mt-1">
+          {user.email}
+        </p>
+      </header>
+
+      <div className="p-3 border border-border bg-card/50 mb-8">
+        <p className="text-[10px] text-muted-foreground uppercase tracking-wider">
+          MVP: validation is mock
+        </p>
+      </div>
+
+      <section className="mb-10">
+        <div className="flex items-center gap-2 mb-6">
+          <Users className="w-4 h-4 text-muted-foreground" />
+          <h2 className="text-xs text-muted-foreground uppercase tracking-[0.2em]">
+            Joined activities
+          </h2>
+        </div>
+
+        {joinedActivities.length === 0 ? (
+          <div className="text-center py-8 border border-border bg-card">
+            <p className="text-sm text-muted-foreground">
+              No activities joined yet
+            </p>
+            <Link href="/" className="text-xs text-accent underline underline-offset-4 mt-2 inline-block">
+              Browse activities
+            </Link>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3">
+            {joinedActivities.map((activity) => (
+              <Link
+                key={activity.id}
+                href={`/activity/${activity.id}`}
+                className="bg-card border border-border p-4 hover:border-muted-foreground transition-colors"
+              >
+                <h3 className="text-sm font-medium text-foreground uppercase tracking-wide mb-2">
+                  {activity.title}
+                </h3>
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <MapPin className="w-3.5 h-3.5" />
+                  <span>{activity.spot_name}</span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section>
+        <div className="flex items-center gap-2 mb-6">
+          <Check className="w-4 h-4 text-muted-foreground" />
+          <h2 className="text-xs text-muted-foreground uppercase tracking-[0.2em]">
+            Check-in history
+          </h2>
+        </div>
+
+        {activityHistory.length === 0 ? (
+          <div className="text-center py-8 border border-border bg-card">
+            <p className="text-sm text-muted-foreground">
+              No check-ins yet
+            </p>
+            <p className="text-xs text-muted-foreground mt-2">
+              Show up to build your history
+            </p>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3">
+            {activityHistory.map((activity) => (
+              <div
+                key={`${activity.id}-${activity.checkin_date}`}
+                className="bg-card border border-border p-4"
+              >
+                <h3 className="text-sm font-medium text-foreground uppercase tracking-wide mb-3">
+                  {activity.title}
+                </h3>
+                <div className="flex flex-col gap-2">
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <Calendar className="w-3.5 h-3.5" />
+                    <span>
+                      {activity.checkin_date
+                        ? new Date(activity.checkin_date).toLocaleDateString("en-US", {
+                            weekday: "short",
+                            month: "short",
+                            day: "numeric",
+                          })
+                        : "Unknown date"}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <MapPin className="w-3.5 h-3.5" />
+                    <span>{activity.spot_name}</span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  )
+}

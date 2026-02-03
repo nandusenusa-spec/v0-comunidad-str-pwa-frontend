@@ -1,0 +1,119 @@
+import { notFound } from "next/navigation"
+import Link from "next/link"
+import { Badge } from "@/components/ui/badge"
+import { ArrowLeft, Clock, MapPin, Users } from "lucide-react"
+import { getActivity, getUserMemberships } from "@/lib/actions"
+import { createClient } from "@/lib/supabase/server"
+import { JoinButton } from "./join-button"
+import { Button } from "@/components/ui/button"
+
+interface ActivityPageProps {
+  params: Promise<{ id: string }>
+}
+
+export default async function ActivityPage({ params }: ActivityPageProps) {
+  const { id } = await params
+  const activity = await getActivity(id)
+
+  if (!activity) {
+    notFound()
+  }
+
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  const memberships = user ? await getUserMemberships() : []
+  const isJoined = memberships.includes(id)
+
+  const formattedDate = new Date(activity.starts_at).toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  })
+
+  return (
+    <div className="px-4 py-8">
+      <Link
+        href="/"
+        className="inline-flex items-center gap-2 text-xs text-muted-foreground uppercase tracking-wider mb-8 hover:text-foreground transition-colors"
+      >
+        <ArrowLeft className="w-4 h-4" />
+        Back
+      </Link>
+
+      <header className="mb-8">
+        <div className="flex items-start justify-between gap-3 mb-4">
+          <h1 className="text-xl font-medium text-foreground uppercase tracking-wide">
+            {activity.title}
+          </h1>
+          <Badge
+            variant={activity.mode === "OPEN" ? "default" : "secondary"}
+            className="text-[10px] uppercase tracking-widest shrink-0"
+          >
+            {activity.mode}
+          </Badge>
+        </div>
+      </header>
+
+      <div className="flex flex-col gap-6 mb-10">
+        <div className="flex items-start gap-3">
+          <MapPin className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
+          <div>
+            <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">
+              Spot
+            </p>
+            <p className="text-sm text-foreground">{activity.spot_name}</p>
+          </div>
+        </div>
+
+        <div className="flex items-start gap-3">
+          <Clock className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
+          <div>
+            <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">
+              Time
+            </p>
+            <p className="text-sm text-foreground">{formattedDate}</p>
+          </div>
+        </div>
+
+        {activity.capacity && (
+          <div className="flex items-start gap-3">
+            <Users className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
+            <div>
+              <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">
+                Capacity
+              </p>
+              <p className="text-sm text-foreground">{activity.capacity} spots</p>
+            </div>
+          </div>
+        )}
+
+        {activity.description && (
+          <div className="border-t border-border pt-6">
+            <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-2">
+              About
+            </p>
+            <p className="text-sm text-foreground leading-relaxed">
+              {activity.description}
+            </p>
+          </div>
+        )}
+      </div>
+
+      <div className="flex flex-col gap-3">
+        <JoinButton 
+          activityId={id} 
+          isJoined={isJoined} 
+          isAuthenticated={!!user} 
+        />
+        
+        {isJoined && (
+          <Button asChild variant="outline" className="w-full h-12 text-xs uppercase tracking-[0.2em] bg-transparent">
+            <Link href={`/activity/${id}/checkin`}>Go to check-in</Link>
+          </Button>
+        )}
+      </div>
+    </div>
+  )
+}

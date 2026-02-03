@@ -1,0 +1,37 @@
+export type ActivityMode = "OPEN" | "STRUCTURED"
+
+export interface Activity {
+  id: string
+  title: string
+  mode: ActivityMode
+  spot_name: string
+  starts_at: string
+  description: string | null
+  capacity: number | null
+  created_by: string
+  created_at: string
+}
+
+export interface ActivityMembership {
+  id: string
+  user_id: string
+  activity_id: string
+  status: "joined" | "left"
+  joined_at: string
+}
+
+export interface Checkin {
+  id: string
+  user_id: string
+  activity_id: string
+  method: string
+  checked_in_at: string
+}
+
+export interface ActivityWithCheckin extends Activity {
+  checkin_date?: string
+}
+
+export interface ActivityWithMembership extends Activity {
+  membership_date?: string
+}

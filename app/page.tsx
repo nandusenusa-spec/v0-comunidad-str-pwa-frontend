@@ -1,0 +1,78 @@
+import { ActivityCard } from "@/components/activity-card"
+import { getActivities } from "@/lib/actions"
+import { createClient } from "@/lib/supabase/server"
+import Link from "next/link"
+import { Button } from "@/components/ui/button"
+import { Plus, User } from "lucide-react"
+
+export default async function HomePage() {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  const activities = await getActivities()
+
+  return (
+    <div className="px-4 py-8">
+      <header className="mb-8">
+        <div className="flex items-center justify-between mb-2">
+          <p className="text-[10px] text-muted-foreground uppercase tracking-[0.3em]">
+            ComunidadSTR
+          </p>
+          {!user && (
+            <Button asChild variant="outline" size="sm" className="text-[10px] uppercase tracking-wider h-6 px-2 bg-transparent">
+              <Link href="/auth/login">Sign in</Link>
+            </Button>
+          )}
+        </div>
+        <h1 className="text-2xl font-medium text-foreground tracking-tight">
+          Move. Don&apos;t scroll.
+        </h1>
+      </header>
+
+      {user && (
+        <div className="flex gap-3 mb-8">
+          <Button asChild className="flex-1 h-11 text-xs uppercase tracking-wider">
+            <Link href="/create">
+              <Plus className="w-4 h-4 mr-2" />
+              Create activity
+            </Link>
+          </Button>
+          <Button asChild variant="outline" className="h-11 px-4 bg-transparent">
+            <Link href="/profile">
+              <User className="w-4 h-4" />
+            </Link>
+          </Button>
+        </div>
+      )}
+
+      <div className="p-3 border border-border bg-card/50 mb-6">
+        <p className="text-[10px] text-muted-foreground uppercase tracking-wider">
+          MVP: validation is mock
+        </p>
+      </div>
+
+      <section>
+        <div className="flex items-center gap-2 mb-4">
+          <div className="w-1.5 h-1.5 bg-accent rounded-full" />
+          <h2 className="text-xs text-muted-foreground uppercase tracking-[0.2em]">
+            Activities near you
+          </h2>
+        </div>
+
+        {activities.length === 0 ? (
+          <div className="text-center py-12 border border-border bg-card">
+            <p className="text-sm text-muted-foreground mb-4">No activities yet</p>
+            {user && (
+              <p className="text-xs text-muted-foreground">Be the first to create one</p>
+            )}
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3">
+            {activities.map((activity) => (
+              <ActivityCard key={activity.id} activity={activity} />
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  )
+}
