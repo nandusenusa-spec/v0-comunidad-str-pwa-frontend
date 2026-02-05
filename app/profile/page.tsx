@@ -1,9 +1,10 @@
 import { createClient } from "@/lib/supabase/server"
-import { getUserActivityHistory, getUserJoinedActivities } from "@/lib/actions"
+import { getUserActivityHistory, getUserJoinedActivities, getProfile } from "@/lib/actions"
 import { redirect } from "next/navigation"
 import Link from "next/link"
-import { Calendar, MapPin, Check, Users } from "lucide-react"
+import { Calendar, MapPin, Check, Users, Shield } from "lucide-react"
 import { SignOutButton } from "./sign-out-button"
+import { Badge } from "@/components/ui/badge"
 
 export default async function ProfilePage() {
   const supabase = await createClient()
@@ -13,9 +14,10 @@ export default async function ProfilePage() {
     redirect("/auth/login")
   }
 
-  const [activityHistory, joinedActivities] = await Promise.all([
+  const [activityHistory, joinedActivities, profile] = await Promise.all([
     getUserActivityHistory(),
     getUserJoinedActivities(),
+    getProfile(),
   ])
 
   return (
@@ -27,11 +29,22 @@ export default async function ProfilePage() {
           </p>
           <SignOutButton />
         </div>
-        <h1 className="text-xl font-medium text-foreground tracking-tight">
-          Tu perfil
-        </h1>
+        <div className="flex items-center gap-2">
+          <h1 className="text-xl font-medium text-foreground tracking-tight">
+            Tu perfil
+          </h1>
+          {profile?.role === "admin" && (
+            <Badge variant="secondary" className="text-[10px] uppercase tracking-widest flex items-center gap-1">
+              <Shield className="w-3 h-3" />
+              Admin
+            </Badge>
+          )}
+        </div>
         <p className="text-xs text-muted-foreground mt-1">
           {user.email}
+        </p>
+        <p className="text-[10px] text-muted-foreground/70 mt-0.5">
+          Miembro desde {profile?.created_at ? new Date(profile.created_at).toLocaleDateString("es-ES", { month: "long", year: "numeric" }) : "..."}
         </p>
       </header>
 
