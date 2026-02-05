@@ -46,7 +46,7 @@ export default function LoginPage() {
           className="inline-flex items-center gap-2 text-xs text-muted-foreground uppercase tracking-wider mb-8 hover:text-foreground transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
-          Back
+          Volver
         </Link>
 
         <div className="flex flex-col items-center justify-center py-16">
@@ -54,17 +54,17 @@ export default function LoginPage() {
             <Mail className="w-6 h-6 text-accent" />
           </div>
           <h1 className="text-xl font-medium text-foreground tracking-tight mb-3">
-            Check your email
+            Revisa tu email
           </h1>
           <p className="text-sm text-muted-foreground text-center max-w-[280px] leading-relaxed">
-            We sent a magic link to <span className="text-foreground">{email}</span>. Click it to sign in.
+            Enviamos un enlace a <span className="text-foreground">{email}</span>. Haz clic para iniciar sesion.
           </p>
           <Button
             variant="outline"
             className="mt-8 text-xs uppercase tracking-wider bg-transparent"
             onClick={() => setIsSent(false)}
           >
-            Try another email
+            Probar otro email
           </Button>
         </div>
       </div>
@@ -78,7 +78,7 @@ export default function LoginPage() {
         className="inline-flex items-center gap-2 text-xs text-muted-foreground uppercase tracking-wider mb-8 hover:text-foreground transition-colors"
       >
         <ArrowLeft className="w-4 h-4" />
-        Back
+        Volver
       </Link>
 
       <header className="mb-10">
@@ -86,7 +86,7 @@ export default function LoginPage() {
           ComunidadSTR
         </p>
         <h1 className="text-xl font-medium text-foreground tracking-tight">
-          Sign in
+          Iniciar sesion
         </h1>
       </header>
 
@@ -98,7 +98,7 @@ export default function LoginPage() {
           <Input
             id="email"
             type="email"
-            placeholder="you@example.com"
+            placeholder="tu@email.com"
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -107,7 +107,7 @@ export default function LoginPage() {
         </div>
 
         <p className="text-xs text-muted-foreground leading-relaxed">
-          We&apos;ll send you a magic link to sign in. No password needed.
+          Te enviaremos un enlace para iniciar sesion. Sin contrasena.
         </p>
 
         {error && (
@@ -119,13 +119,13 @@ export default function LoginPage() {
           className="w-full h-12 text-xs uppercase tracking-[0.2em] font-medium mt-2"
           disabled={isLoading}
         >
-          {isLoading ? "Sending..." : "Send magic link"}
+          {isLoading ? "Enviando..." : "Enviar enlace"}
         </Button>
       </form>
 
       <div className="mt-8 p-3 border border-border bg-card/50">
         <p className="text-[10px] text-muted-foreground uppercase tracking-wider">
-          MVP: validation is mock
+          MVP: validacion simulada
         </p>
       </div>
     </div>
