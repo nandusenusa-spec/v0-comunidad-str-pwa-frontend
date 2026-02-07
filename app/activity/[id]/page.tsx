@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server"
 import { JoinButton } from "./join-button"
 import { CheckinCodeInput } from "./checkin-code-input"
 import { PendingRequests } from "./pending-requests"
+import { ShareButton } from "./share-button"
 import type { RecurringSlot } from "@/lib/types"
 
 const DAY_LABELS: Record<string, string> = {
@@ -209,6 +210,9 @@ export default async function ActivityPage({ params }: ActivityPageProps) {
             Agregar al calendario
           </a>
         )}
+
+        {/* Share -- visible to everyone */}
+        <ShareButton activityId={id} title={activity.title} />
       </div>
     </div>
   )
