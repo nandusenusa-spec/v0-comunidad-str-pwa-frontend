@@ -1,4 +1,12 @@
 export type ActivityMode = "OPEN" | "STRUCTURED"
+export type UserRole = "user" | "admin"
+
+export interface Profile {
+  id: string
+  email: string
+  role: UserRole
+  created_at: string
+}
 
 export interface Activity {
   id: string

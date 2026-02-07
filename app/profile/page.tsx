@@ -1,9 +1,10 @@
 import { createClient } from "@/lib/supabase/server"
-import { getUserActivityHistory, getUserJoinedActivities } from "@/lib/actions"
+import { getUserActivityHistory, getUserJoinedActivities, getProfile } from "@/lib/actions"
 import { redirect } from "next/navigation"
 import Link from "next/link"
-import { Calendar, MapPin, Check, Users } from "lucide-react"
+import { Calendar, MapPin, Check, Users, Shield } from "lucide-react"
 import { SignOutButton } from "./sign-out-button"
+import { Badge } from "@/components/ui/badge"
 
 export default async function ProfilePage() {
   const supabase = await createClient()
@@ -13,9 +14,10 @@ export default async function ProfilePage() {
     redirect("/auth/login")
   }
 
-  const [activityHistory, joinedActivities] = await Promise.all([
+  const [activityHistory, joinedActivities, profile] = await Promise.all([
     getUserActivityHistory(),
     getUserJoinedActivities(),
+    getProfile(),
   ])
 
   return (
@@ -23,21 +25,32 @@ export default async function ProfilePage() {
       <header className="mb-8">
         <div className="flex items-center justify-between mb-2">
           <p className="text-[10px] text-muted-foreground uppercase tracking-[0.3em]">
-            Private
+            Privado
           </p>
           <SignOutButton />
         </div>
-        <h1 className="text-xl font-medium text-foreground tracking-tight">
-          Your Profile
-        </h1>
+        <div className="flex items-center gap-2">
+          <h1 className="text-xl font-medium text-foreground tracking-tight">
+            Tu perfil
+          </h1>
+          {profile?.role === "admin" && (
+            <Badge variant="secondary" className="text-[10px] uppercase tracking-widest flex items-center gap-1">
+              <Shield className="w-3 h-3" />
+              Admin
+            </Badge>
+          )}
+        </div>
         <p className="text-xs text-muted-foreground mt-1">
           {user.email}
+        </p>
+        <p className="text-[10px] text-muted-foreground/70 mt-0.5">
+          Miembro desde {profile?.created_at ? new Date(profile.created_at).toLocaleDateString("es-ES", { month: "long", year: "numeric" }) : "..."}
         </p>
       </header>
 
       <div className="p-3 border border-border bg-card/50 mb-8">
         <p className="text-[10px] text-muted-foreground uppercase tracking-wider">
-          MVP: validation is mock
+          MVP: validacion simulada
         </p>
       </div>
 
@@ -45,17 +58,17 @@ export default async function ProfilePage() {
         <div className="flex items-center gap-2 mb-6">
           <Users className="w-4 h-4 text-muted-foreground" />
           <h2 className="text-xs text-muted-foreground uppercase tracking-[0.2em]">
-            Joined activities
+            Actividades unidas
           </h2>
         </div>
 
         {joinedActivities.length === 0 ? (
           <div className="text-center py-8 border border-border bg-card">
             <p className="text-sm text-muted-foreground">
-              No activities joined yet
+              Aun no te uniste a ninguna actividad
             </p>
             <Link href="/" className="text-xs text-accent underline underline-offset-4 mt-2 inline-block">
-              Browse activities
+              Ver actividades
             </Link>
           </div>
         ) : (
@@ -83,17 +96,17 @@ export default async function ProfilePage() {
         <div className="flex items-center gap-2 mb-6">
           <Check className="w-4 h-4 text-muted-foreground" />
           <h2 className="text-xs text-muted-foreground uppercase tracking-[0.2em]">
-            Check-in history
+            Historial de check-ins
           </h2>
         </div>
 
         {activityHistory.length === 0 ? (
           <div className="text-center py-8 border border-border bg-card">
             <p className="text-sm text-muted-foreground">
-              No check-ins yet
+              Sin check-ins todavia
             </p>
             <p className="text-xs text-muted-foreground mt-2">
-              Show up to build your history
+              Asisti para construir tu historial
             </p>
           </div>
         ) : (
@@ -111,12 +124,12 @@ export default async function ProfilePage() {
                     <Calendar className="w-3.5 h-3.5" />
                     <span>
                       {activity.checkin_date
-                        ? new Date(activity.checkin_date).toLocaleDateString("en-US", {
+                        ? new Date(activity.checkin_date).toLocaleDateString("es-ES", {
                             weekday: "short",
                             month: "short",
                             day: "numeric",
                           })
-                        : "Unknown date"}
+                        : "Fecha desconocida"}
                     </span>
                   </div>
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">

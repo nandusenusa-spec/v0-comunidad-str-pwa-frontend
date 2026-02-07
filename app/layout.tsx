@@ -9,7 +9,7 @@ const jetbrainsMono = JetBrains_Mono({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: 'ComunidadSTR',
-  description: 'Move. Don\'t scroll. Coordinate real-world activities.',
+  description: 'Aqui nos movemos. No scrolleamos. Coordina actividades reales.',
   generator: 'v0.app',
   manifest: '/manifest.json',
   icons: {

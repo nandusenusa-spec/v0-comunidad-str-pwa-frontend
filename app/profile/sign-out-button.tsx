@@ -23,7 +23,7 @@ export function SignOutButton() {
       className="text-[10px] uppercase tracking-wider h-6 px-2 text-muted-foreground hover:text-foreground"
     >
       <LogOut className="w-3.5 h-3.5 mr-1" />
-      Sign out
+      Salir
     </Button>
   )
 }

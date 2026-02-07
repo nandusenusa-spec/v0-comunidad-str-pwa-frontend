@@ -19,12 +19,12 @@ export default async function HomePage() {
           </p>
           {!user && (
             <Button asChild variant="outline" size="sm" className="text-[10px] uppercase tracking-wider h-6 px-2 bg-transparent">
-              <Link href="/auth/login">Sign in</Link>
+              <Link href="/auth/login">Entrar</Link>
             </Button>
           )}
         </div>
         <h1 className="text-2xl font-medium text-foreground tracking-tight">
-          Move. Don&apos;t scroll.
+          Aqui nos movemos. No scrolleamos.
         </h1>
       </header>
 
@@ -33,7 +33,7 @@ export default async function HomePage() {
           <Button asChild className="flex-1 h-11 text-xs uppercase tracking-wider">
             <Link href="/create">
               <Plus className="w-4 h-4 mr-2" />
-              Create activity
+              Crear actividad
             </Link>
           </Button>
           <Button asChild variant="outline" className="h-11 px-4 bg-transparent">
@@ -46,7 +46,7 @@ export default async function HomePage() {
 
       <div className="p-3 border border-border bg-card/50 mb-6">
         <p className="text-[10px] text-muted-foreground uppercase tracking-wider">
-          MVP: validation is mock
+          MVP: validacion simulada
         </p>
       </div>
 
@@ -54,15 +54,15 @@ export default async function HomePage() {
         <div className="flex items-center gap-2 mb-4">
           <div className="w-1.5 h-1.5 bg-accent rounded-full" />
           <h2 className="text-xs text-muted-foreground uppercase tracking-[0.2em]">
-            Activities near you
+            Actividades cerca tuyo
           </h2>
         </div>
 
         {activities.length === 0 ? (
           <div className="text-center py-12 border border-border bg-card">
-            <p className="text-sm text-muted-foreground mb-4">No activities yet</p>
+            <p className="text-sm text-muted-foreground mb-4">Aun no hay actividades</p>
             {user && (
-              <p className="text-xs text-muted-foreground">Be the first to create one</p>
+              <p className="text-xs text-muted-foreground">Se el primero en crear una</p>
             )}
           </div>
         ) : (
