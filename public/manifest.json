@@ -1,7 +1,7 @@
 {
   "name": "ComunidadSTR",
   "short_name": "ComunidadSTR",
-  "description": "Move. Don't scroll. Coordinate real-world activities.",
+  "description": "Aqui nos movemos. No scrolleamos. Coordina actividades reales.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#171717",

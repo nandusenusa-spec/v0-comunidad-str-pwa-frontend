@@ -24,7 +24,7 @@ export default async function HomePage() {
           )}
         </div>
         <h1 className="text-2xl font-medium text-foreground tracking-tight">
-          Mover. No scrollear.
+          Aqui nos movemos. No scrolleamos.
         </h1>
       </header>
 
