@@ -54,11 +54,16 @@ export default async function ProfilePage() {
       </header>
 
       <section className="mb-10">
-        <div className="flex items-center gap-2 mb-6">
-          <Users className="w-4 h-4 text-muted-foreground" />
-          <h2 className="text-xs text-muted-foreground uppercase tracking-[0.2em]">
-            Actividades unidas
-          </h2>
+        <div className="mb-6">
+          <div className="flex items-center gap-2 mb-1">
+            <Users className="w-4 h-4 text-muted-foreground" />
+            <h2 className="text-xs text-muted-foreground uppercase tracking-[0.2em]">
+              Actividades unidas
+            </h2>
+          </div>
+          <p className="text-[11px] text-muted-foreground/70 ml-6">
+            A lo que te comprometiste
+          </p>
         </div>
 
         {joinedError ? (
@@ -99,11 +104,16 @@ export default async function ProfilePage() {
       </section>
 
       <section>
-        <div className="flex items-center gap-2 mb-6">
-          <Check className="w-4 h-4 text-muted-foreground" />
-          <h2 className="text-xs text-muted-foreground uppercase tracking-[0.2em]">
-            Historial de check-ins
-          </h2>
+        <div className="mb-6">
+          <div className="flex items-center gap-2 mb-1">
+            <Check className="w-4 h-4 text-muted-foreground" />
+            <h2 className="text-xs text-muted-foreground uppercase tracking-[0.2em]">
+              Historial de check-ins
+            </h2>
+          </div>
+          <p className="text-[11px] text-muted-foreground/70 ml-6">
+            A lo que realmente fuiste
+          </p>
         </div>
 
         {historyError ? (

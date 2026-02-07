@@ -26,6 +26,9 @@ export default async function HomePage() {
         <h1 className="text-2xl font-medium text-foreground tracking-tight">
           Aqui nos movemos. No scrolleamos.
         </h1>
+        <p className="text-sm text-muted-foreground mt-2 leading-relaxed">
+          Unite a actividades reales cerca tuyo. Sin feeds. Sin scroll.
+        </p>
       </header>
 
       {user && (
