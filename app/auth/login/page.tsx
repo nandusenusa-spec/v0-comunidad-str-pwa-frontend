@@ -127,11 +127,7 @@ function LoginForm() {
         </Button>
       </form>
 
-      <div className="mt-8 p-3 border border-border bg-card/50">
-        <p className="text-[10px] text-muted-foreground uppercase tracking-wider">
-          MVP: validacion simulada
-        </p>
-      </div>
+
     </div>
   )
 }

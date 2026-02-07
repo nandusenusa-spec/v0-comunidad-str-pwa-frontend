@@ -6,11 +6,11 @@ import { ArrowLeft } from "lucide-react"
 import { CheckinButton } from "./checkin-button"
 
 interface CheckinPageProps {
-  params: { id: string }
+  params: Promise<{ id: string }>
 }
 
 export default async function CheckinPage({ params }: CheckinPageProps) {
-  const { id } = params
+  const { id } = await params
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
@@ -48,12 +48,6 @@ export default async function CheckinPage({ params }: CheckinPageProps) {
           {activity.spot_name}
         </p>
       </header>
-
-      <div className="p-3 border border-border bg-card/50 mb-8">
-        <p className="text-[10px] text-muted-foreground uppercase tracking-wider">
-          MVP: validation is mock
-        </p>
-      </div>
 
       <CheckinButton 
         activityId={id} 

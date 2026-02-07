@@ -8,11 +8,11 @@ import { JoinButton } from "./join-button"
 import { Button } from "@/components/ui/button"
 
 interface ActivityPageProps {
-  params: { id: string }
+  params: Promise<{ id: string }>
 }
 
 export default async function ActivityPage({ params }: ActivityPageProps) {
-  const { id } = params
+  const { id } = await params
   const activity = await getActivity(id)
 
   if (!activity) {
