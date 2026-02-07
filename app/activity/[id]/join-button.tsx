@@ -5,16 +5,17 @@ import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { joinActivity } from "@/lib/actions"
 import Link from "next/link"
+import type { MembershipStatus } from "@/lib/types"
 
 interface JoinButtonProps {
   activityId: string
-  isJoined: boolean
+  membershipStatus: MembershipStatus | null
   isCheckedIn: boolean
   isAuthenticated: boolean
 }
 
-export function JoinButton({ activityId, isJoined, isCheckedIn, isAuthenticated }: JoinButtonProps) {
-  const [joined, setJoined] = useState(isJoined)
+export function JoinButton({ activityId, membershipStatus, isCheckedIn, isAuthenticated }: JoinButtonProps) {
+  const [status, setStatus] = useState(membershipStatus)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const router = useRouter()
@@ -35,10 +36,26 @@ export function JoinButton({ activityId, isJoined, isCheckedIn, isAuthenticated 
     )
   }
 
-  if (joined) {
+  if (status === "approved") {
     return (
       <div className="w-full h-12 flex items-center justify-center border border-accent bg-accent/10 text-accent text-xs uppercase tracking-[0.2em] font-medium">
-        Te uniste
+        Aprobado
+      </div>
+    )
+  }
+
+  if (status === "pending") {
+    return (
+      <div className="w-full h-12 flex items-center justify-center border border-border bg-muted/30 text-muted-foreground text-xs uppercase tracking-[0.2em] font-medium">
+        Solicitud pendiente
+      </div>
+    )
+  }
+
+  if (status === "rejected") {
+    return (
+      <div className="w-full h-12 flex items-center justify-center border border-destructive/30 bg-destructive/5 text-destructive text-xs uppercase tracking-[0.2em] font-medium">
+        Solicitud rechazada
       </div>
     )
   }
@@ -48,11 +65,13 @@ export function JoinButton({ activityId, isJoined, isCheckedIn, isAuthenticated 
     setError(null)
     try {
       const result = await joinActivity(activityId)
-      if (result.success || result.alreadyJoined) {
-        setJoined(true)
+      if (result.success) {
+        setStatus("pending")
         router.refresh()
+      } else if (result.alreadyJoined) {
+        setStatus("pending")
       } else {
-        setError(result.error || "No se pudo unir a la actividad")
+        setError(result.error || "No se pudo enviar la solicitud")
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Ocurrio un error")
@@ -63,12 +82,12 @@ export function JoinButton({ activityId, isJoined, isCheckedIn, isAuthenticated 
 
   return (
     <div className="flex flex-col gap-2">
-      <Button 
+      <Button
         onClick={handleJoin}
         disabled={loading}
         className="w-full h-12 text-xs uppercase tracking-[0.2em] font-medium"
       >
-        {loading ? "Uniendose..." : "Unirme"}
+        {loading ? "Enviando..." : "Solicitar unirme"}
       </Button>
       {error && (
         <p className="text-xs text-destructive uppercase tracking-wider text-center">{error}</p>

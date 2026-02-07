@@ -1,4 +1,4 @@
-import { ActivityCard } from "@/components/activity-card"
+import { ActivitySearch } from "@/components/activity-search"
 import { getActivities } from "@/lib/actions"
 import { createClient } from "@/lib/supabase/server"
 import Link from "next/link"
@@ -55,20 +55,7 @@ export default async function HomePage() {
           </h2>
         </div>
 
-        {activities.length === 0 ? (
-          <div className="text-center py-12 border border-border bg-card">
-            <p className="text-sm text-muted-foreground mb-4">Aun no hay actividades</p>
-            {user && (
-              <p className="text-xs text-muted-foreground">Se el primero en crear una</p>
-            )}
-          </div>
-        ) : (
-          <div className="flex flex-col gap-3">
-            {activities.map((activity) => (
-              <ActivityCard key={activity.id} activity={activity} />
-            ))}
-          </div>
-        )}
+        <ActivitySearch activities={activities} hasUser={!!user} />
       </section>
     </div>
   )

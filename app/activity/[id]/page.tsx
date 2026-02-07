@@ -1,11 +1,12 @@
 import { notFound } from "next/navigation"
 import Link from "next/link"
 import { Badge } from "@/components/ui/badge"
-import { ArrowLeft, Clock, MapPin, Users, Repeat, CalendarPlus, KeyRound } from "lucide-react"
-import { getActivity, getUserMemberships, getUserCheckins } from "@/lib/actions"
+import { ArrowLeft, Clock, MapPin, Users, Repeat, CalendarPlus, KeyRound, Lock } from "lucide-react"
+import { getActivity, getMembershipStatus, getUserCheckins, getPendingRequests } from "@/lib/actions"
 import { createClient } from "@/lib/supabase/server"
 import { JoinButton } from "./join-button"
 import { CheckinCodeInput } from "./checkin-code-input"
+import { PendingRequests } from "./pending-requests"
 import type { RecurringSlot } from "@/lib/types"
 
 const DAY_LABELS: Record<string, string> = {
@@ -45,12 +46,17 @@ export default async function ActivityPage({ params }: ActivityPageProps) {
 
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  const [memberships, checkins] = user
-    ? await Promise.all([getUserMemberships(), getUserCheckins()])
-    : [[], []]
-  const isJoined = memberships.includes(id)
+
+  const [membershipStatus, checkins] = user
+    ? await Promise.all([getMembershipStatus(id), getUserCheckins()])
+    : [null, []]
+
+  const isApproved = membershipStatus === "approved"
   const isCheckedIn = checkins.includes(id)
   const isCreator = user?.id === activity.created_by
+
+  // Fetch pending requests only for creator
+  const pendingRequests = isCreator ? await getPendingRequests(id) : []
 
   const formattedDate = activity.is_recurring
     ? formatRecurringDays(activity.recurring_days, activity.recurring_schedule || [])
@@ -87,6 +93,7 @@ export default async function ActivityPage({ params }: ActivityPageProps) {
       </header>
 
       <div className="flex flex-col gap-6 mb-10">
+        {/* Public location -- always visible */}
         <div className="flex items-start gap-3">
           <MapPin className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
           <div>
@@ -96,6 +103,29 @@ export default async function ActivityPage({ params }: ActivityPageProps) {
             <p className="text-sm text-foreground">{activity.spot_name}</p>
           </div>
         </div>
+
+        {/* Private location -- only for approved members */}
+        {activity.location_private && isApproved && (
+          <div className="flex items-start gap-3">
+            <Lock className="w-4 h-4 text-accent mt-0.5 shrink-0" />
+            <div>
+              <p className="text-[10px] text-accent uppercase tracking-wider mb-1">
+                Ubicacion exacta
+              </p>
+              <p className="text-sm text-foreground">{activity.location_private}</p>
+            </div>
+          </div>
+        )}
+
+        {/* Hint for non-approved users when private location exists */}
+        {activity.location_private && !isApproved && (
+          <div className="flex items-start gap-3">
+            <Lock className="w-4 h-4 text-muted-foreground/50 mt-0.5 shrink-0" />
+            <p className="text-[11px] text-muted-foreground/60 leading-relaxed">
+              La ubicacion exacta se comparte al ser aprobado.
+            </p>
+          </div>
+        )}
 
         <div className="flex items-start gap-3">
           {activity.is_recurring ? (
@@ -136,14 +166,20 @@ export default async function ActivityPage({ params }: ActivityPageProps) {
       </div>
 
       <div className="flex flex-col gap-3">
-        <JoinButton 
-          activityId={id} 
-          isJoined={isJoined} 
+        <JoinButton
+          activityId={id}
+          membershipStatus={membershipStatus}
           isCheckedIn={isCheckedIn}
-          isAuthenticated={!!user} 
+          isAuthenticated={!!user}
         />
 
-        {isCreator && isJoined && (
+        {/* Creator: show pending requests */}
+        {isCreator && pendingRequests.length > 0 && (
+          <PendingRequests activityId={id} requests={pendingRequests} />
+        )}
+
+        {/* Creator: show host check-in code */}
+        {isCreator && isApproved && (
           <div className="flex items-center gap-3 border border-border p-4">
             <KeyRound className="w-4 h-4 text-muted-foreground shrink-0" />
             <div className="flex-1">
@@ -157,11 +193,13 @@ export default async function ActivityPage({ params }: ActivityPageProps) {
           </div>
         )}
 
-        {!isCreator && isJoined && !isCheckedIn && (
+        {/* Non-creator approved member: inline check-in code input */}
+        {!isCreator && isApproved && !isCheckedIn && (
           <CheckinCodeInput activityId={id} />
         )}
 
-        {isJoined && (
+        {/* Calendar link -- only for approved members */}
+        {isApproved && (
           <a
             href={`/activity/${id}/calendar.ics`}
             download
