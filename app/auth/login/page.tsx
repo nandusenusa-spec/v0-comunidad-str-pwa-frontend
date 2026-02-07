@@ -25,13 +25,13 @@ function LoginForm() {
     setError(null)
 
     try {
-      const redirectBase = process.env.NEXT_PUBLIC_SUPABASE_REDIRECT_URL
-      if (!redirectBase) {
-        throw new Error("NEXT_PUBLIC_SUPABASE_REDIRECT_URL is not set")
-      }
-
-      const callbackUrl = new URL(redirectBase)
+      const base =
+        process.env.NEXT_PUBLIC_SUPABASE_REDIRECT_URL ||
+        `${window.location.origin}/auth/callback`
+      const callbackUrl = new URL(base)
       callbackUrl.searchParams.set("next", next)
+
+      console.log("[v0] emailRedirectTo:", callbackUrl.toString())
 
       const { error } = await supabase.auth.signInWithOtp({
         email,
