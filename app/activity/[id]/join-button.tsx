@@ -23,7 +23,7 @@ export function JoinButton({ activityId, membershipStatus, isCheckedIn, isAuthen
   if (!isAuthenticated) {
     return (
       <Button asChild className="w-full h-12 text-xs uppercase tracking-[0.2em] font-medium">
-        <Link href="/auth/login">Inicia sesion para unirte</Link>
+        <Link href={`/auth/login?next=/activity/${activityId}`}>Inicia sesion para unirte</Link>
       </Button>
     )
   }
