@@ -1,12 +1,23 @@
--- ComunidadSTR Database Schema
--- PostgreSQL / Supabase
+-- ComunidadSTR: 001_create_tables.sql
+-- Creates all tables, enums, and indexes.
 
--- Create enums for activity mode and membership status
-CREATE TYPE activity_mode AS ENUM ('OPEN', 'STRUCTURED', 'COMPETITIVE');
-CREATE TYPE membership_status AS ENUM ('joined', 'left');
-CREATE TYPE checkin_method AS ENUM ('mock', 'gps', 'qr', 'peer', 'auto', 'retro');
+-- Enums
+DO $$ BEGIN CREATE TYPE activity_mode AS ENUM ('OPEN', 'STRUCTURED', 'COMPETITIVE'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+DO $$ BEGIN CREATE TYPE membership_status AS ENUM ('joined', 'left'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+DO $$ BEGIN CREATE TYPE checkin_method AS ENUM ('mock', 'gps', 'qr', 'peer', 'auto', 'retro'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+DO $$ BEGIN CREATE TYPE user_role AS ENUM ('user', 'admin'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
--- 1) Activities table
+-- Profiles
+CREATE TABLE IF NOT EXISTS public.profiles (
+  id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  email TEXT NOT NULL,
+  full_name TEXT,
+  avatar_url TEXT,
+  role user_role NOT NULL DEFAULT 'user',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Activities
 CREATE TABLE IF NOT EXISTS public.activities (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   territory_id TEXT NOT NULL DEFAULT 'mvd',
@@ -20,7 +31,7 @@ CREATE TABLE IF NOT EXISTS public.activities (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
--- 2) Activity memberships table
+-- Activity memberships
 CREATE TABLE IF NOT EXISTS public.activity_memberships (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   activity_id UUID NOT NULL REFERENCES public.activities(id) ON DELETE CASCADE,
@@ -30,7 +41,7 @@ CREATE TABLE IF NOT EXISTS public.activity_memberships (
   UNIQUE(activity_id, user_id)
 );
 
--- 3) Check-ins table
+-- Check-ins
 CREATE TABLE IF NOT EXISTS public.checkins (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   activity_id UUID NOT NULL REFERENCES public.activities(id) ON DELETE CASCADE,
@@ -40,50 +51,8 @@ CREATE TABLE IF NOT EXISTS public.checkins (
   UNIQUE(activity_id, user_id)
 );
 
--- Enable Row Level Security on all tables
-ALTER TABLE public.activities ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.activity_memberships ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.checkins ENABLE ROW LEVEL SECURITY;
-
--- RLS Policies for activities
--- Anyone authenticated can read activities
-CREATE POLICY "activities_select_authenticated" ON public.activities
-  FOR SELECT TO authenticated
-  USING (true);
-
--- Authenticated users can insert activities
-CREATE POLICY "activities_insert_authenticated" ON public.activities
-  FOR INSERT TO authenticated
-  WITH CHECK (auth.uid() = created_by OR created_by IS NULL);
-
--- RLS Policies for activity_memberships
--- Users can read only their own memberships
-CREATE POLICY "memberships_select_own" ON public.activity_memberships
-  FOR SELECT TO authenticated
-  USING (auth.uid() = user_id);
-
--- Users can insert only their own memberships
-CREATE POLICY "memberships_insert_own" ON public.activity_memberships
-  FOR INSERT TO authenticated
-  WITH CHECK (auth.uid() = user_id);
-
--- Users can update only their own memberships
-CREATE POLICY "memberships_update_own" ON public.activity_memberships
-  FOR UPDATE TO authenticated
-  USING (auth.uid() = user_id);
-
--- RLS Policies for checkins
--- Users can read only their own check-ins
-CREATE POLICY "checkins_select_own" ON public.checkins
-  FOR SELECT TO authenticated
-  USING (auth.uid() = user_id);
-
--- Users can insert only their own check-ins
-CREATE POLICY "checkins_insert_own" ON public.checkins
-  FOR INSERT TO authenticated
-  WITH CHECK (auth.uid() = user_id);
-
--- Create indexes for better query performance
+-- Indexes
+CREATE INDEX IF NOT EXISTS idx_profiles_email ON public.profiles(email);
 CREATE INDEX IF NOT EXISTS idx_activities_territory ON public.activities(territory_id);
 CREATE INDEX IF NOT EXISTS idx_activities_starts_at ON public.activities(starts_at);
 CREATE INDEX IF NOT EXISTS idx_memberships_activity ON public.activity_memberships(activity_id);

@@ -9,14 +9,11 @@ export async function GET(request: Request) {
   const next = requestUrl.searchParams.get("next") ?? "/"
   const origin = requestUrl.origin
 
-  console.log("[v0] Auth callback hit:", { code: !!code, token_hash: !!token_hash, type, next })
-
   const supabase = await createClient()
 
   // Handle PKCE flow (code exchange)
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code)
-    console.log("[v0] Code exchange result:", { error: error?.message })
     if (!error) {
       return NextResponse.redirect(`${origin}${next}`)
     }
@@ -28,12 +25,10 @@ export async function GET(request: Request) {
       token_hash,
       type: type as "magiclink" | "email",
     })
-    console.log("[v0] Token hash verify result:", { error: error?.message })
     if (!error) {
       return NextResponse.redirect(`${origin}${next}`)
     }
   }
 
-  console.log("[v0] Auth callback failed, redirecting to error page")
   return NextResponse.redirect(`${origin}/auth/error`)
 }

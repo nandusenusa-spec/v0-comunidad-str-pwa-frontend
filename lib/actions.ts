@@ -1,22 +1,20 @@
 "use server"
 
 import { createClient } from "@/lib/supabase/server"
-import { revalidateTag } from "next/cache"
+import { revalidatePath } from "next/cache"
 import type { Activity, ActivityWithCheckin, ActivityWithMembership, Profile } from "./types"
 
 export async function getProfile(): Promise<Profile | null> {
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
 
   if (!user) {
     return null
   }
 
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("*")
-    .eq("id", user.id)
-    .single()
+  const { data, error } = await supabase.from("profiles").select("*").eq("id", user.id).single()
 
   if (error) {
     console.error("Error fetching profile:", error)
@@ -28,10 +26,7 @@ export async function getProfile(): Promise<Profile | null> {
 
 export async function getActivities(): Promise<Activity[]> {
   const supabase = await createClient()
-  const { data, error } = await supabase
-    .from("activities")
-    .select("*")
-    .order("starts_at", { ascending: true })
+  const { data, error } = await supabase.from("activities").select("*").order("starts_at", { ascending: true })
 
   if (error) {
     console.error("Error fetching activities:", error)
@@ -43,11 +38,7 @@ export async function getActivities(): Promise<Activity[]> {
 
 export async function getActivity(id: string): Promise<Activity | null> {
   const supabase = await createClient()
-  const { data, error } = await supabase
-    .from("activities")
-    .select("*")
-    .eq("id", id)
-    .single()
+  const { data, error } = await supabase.from("activities").select("*").eq("id", id).single()
 
   if (error) {
     console.error("Error fetching activity:", error)
@@ -66,7 +57,9 @@ export async function createActivity(formData: {
   capacity?: number
 }): Promise<{ success: boolean; error?: string; activityId?: string }> {
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
 
   if (!user) {
     return { success: false, error: "Not authenticated" }
@@ -91,25 +84,27 @@ export async function createActivity(formData: {
     return { success: false, error: error.message }
   }
 
-  revalidateTag("activities", "max")
+  revalidatePath("/")
   return { success: true, activityId: data.id }
 }
 
-export async function joinActivity(activityId: string): Promise<{ success: boolean; error?: string; alreadyJoined?: boolean }> {
+export async function joinActivity(
+  activityId: string,
+): Promise<{ success: boolean; error?: string; alreadyJoined?: boolean }> {
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
 
   if (!user) {
     return { success: false, error: "Not authenticated" }
   }
 
-  const { error } = await supabase
-    .from("activity_memberships")
-    .insert({
-      user_id: user.id,
-      activity_id: activityId,
-      status: "joined"
-    })
+  const { error } = await supabase.from("activity_memberships").insert({
+    user_id: user.id,
+    activity_id: activityId,
+    status: "joined",
+  })
 
   if (error) {
     if (error.code === "23505") {
@@ -119,25 +114,27 @@ export async function joinActivity(activityId: string): Promise<{ success: boole
     return { success: false, error: error.message }
   }
 
-  revalidateTag("memberships", "max")
+  revalidatePath(`/activity/${activityId}`)
   return { success: true }
 }
 
-export async function checkIn(activityId: string): Promise<{ success: boolean; error?: string; alreadyCheckedIn?: boolean }> {
+export async function checkIn(
+  activityId: string,
+): Promise<{ success: boolean; error?: string; alreadyCheckedIn?: boolean }> {
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
 
   if (!user) {
     return { success: false, error: "Not authenticated" }
   }
 
-  const { error } = await supabase
-    .from("checkins")
-    .insert({
-      user_id: user.id,
-      activity_id: activityId,
-      method: "mock"
-    })
+  const { error } = await supabase.from("checkins").insert({
+    user_id: user.id,
+    activity_id: activityId,
+    method: "mock",
+  })
 
   if (error) {
     if (error.code === "23505") {
@@ -147,13 +144,16 @@ export async function checkIn(activityId: string): Promise<{ success: boolean; e
     return { success: false, error: error.message }
   }
 
-  revalidateTag("checkins", "max")
+  revalidatePath(`/activity/${activityId}/checkin`)
+  revalidatePath("/profile")
   return { success: true }
 }
 
 export async function getUserMemberships(): Promise<string[]> {
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
 
   if (!user) {
     return []
@@ -175,16 +175,15 @@ export async function getUserMemberships(): Promise<string[]> {
 
 export async function getUserCheckins(): Promise<string[]> {
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
 
   if (!user) {
     return []
   }
 
-  const { data, error } = await supabase
-    .from("checkins")
-    .select("activity_id")
-    .eq("user_id", user.id)
+  const { data, error } = await supabase.from("checkins").select("activity_id").eq("user_id", user.id)
 
   if (error) {
     console.error("Error fetching checkins:", error)
@@ -196,7 +195,9 @@ export async function getUserCheckins(): Promise<string[]> {
 
 export async function getUserActivityHistory(): Promise<ActivityWithCheckin[]> {
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
 
   if (!user) {
     return []
@@ -204,27 +205,33 @@ export async function getUserActivityHistory(): Promise<ActivityWithCheckin[]> {
 
   const { data, error } = await supabase
     .from("checkins")
-    .select(`
-      checked_in_at,
+    .select(
+      `
+      created_at,
       activities (*)
-    `)
+    `,
+    )
     .eq("user_id", user.id)
-    .order("checked_in_at", { ascending: false })
+    .order("created_at", { ascending: false })
 
   if (error) {
     console.error("Error fetching activity history:", error)
     return []
   }
 
-  return data?.map((checkin) => ({
-    ...(checkin.activities as Activity),
-    checkin_date: checkin.checked_in_at
-  })) || []
+  return (
+    data?.map((checkin) => ({
+      ...(checkin.activities as unknown as Activity),
+      checkin_date: checkin.created_at,
+    })) || []
+  )
 }
 
 export async function getUserJoinedActivities(): Promise<ActivityWithMembership[]> {
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
 
   if (!user) {
     return []
@@ -232,21 +239,25 @@ export async function getUserJoinedActivities(): Promise<ActivityWithMembership[
 
   const { data, error } = await supabase
     .from("activity_memberships")
-    .select(`
-      joined_at,
+    .select(
+      `
+      created_at,
       activities (*)
-    `)
+    `,
+    )
     .eq("user_id", user.id)
     .eq("status", "joined")
-    .order("joined_at", { ascending: false })
+    .order("created_at", { ascending: false })
 
   if (error) {
     console.error("Error fetching joined activities:", error)
     return []
   }
 
-  return data?.map((m) => ({
-    ...(m.activities as Activity),
-    membership_date: m.joined_at
-  })) || []
+  return (
+    data?.map((m) => ({
+      ...(m.activities as unknown as Activity),
+      membership_date: m.created_at,
+    })) || []
+  )
 }
