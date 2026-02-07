@@ -16,6 +16,8 @@ export interface Activity {
   starts_at: string
   description: string | null
   capacity: number | null
+  is_recurring: boolean
+  recurring_days: string[]
   created_by: string
   created_at: string
 }

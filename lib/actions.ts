@@ -48,6 +48,8 @@ export async function getActivity(id: string): Promise<Activity | null> {
   return data
 }
 
+const VALID_DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+
 export async function createActivity(formData: {
   title: string
   mode: "OPEN" | "STRUCTURED"
@@ -55,6 +57,8 @@ export async function createActivity(formData: {
   starts_at: string
   description?: string
   capacity?: number
+  is_recurring?: boolean
+  recurring_days?: string[]
 }): Promise<{ success: boolean; error?: string; activityId?: string }> {
   const supabase = await createClient()
   const {
@@ -63,6 +67,22 @@ export async function createActivity(formData: {
 
   if (!user) {
     return { success: false, error: "Not authenticated" }
+  }
+
+  const isRecurring = formData.is_recurring ?? false
+  const recurringDays = formData.recurring_days ?? []
+
+  // Server-side validation
+  if (!isRecurring) {
+    const startsAt = new Date(formData.starts_at)
+    if (Number.isNaN(startsAt.getTime()) || startsAt <= new Date()) {
+      return { success: false, error: "La actividad debe ser en una fecha futura." }
+    }
+  } else {
+    const validDays = recurringDays.filter((d) => VALID_DAYS.includes(d))
+    if (validDays.length === 0) {
+      return { success: false, error: "Selecciona al menos un dia de la semana." }
+    }
   }
 
   const { data, error } = await supabase
@@ -74,6 +94,8 @@ export async function createActivity(formData: {
       starts_at: formData.starts_at,
       description: formData.description || null,
       capacity: formData.capacity || null,
+      is_recurring: isRecurring,
+      recurring_days: isRecurring ? recurringDays : [],
       created_by: user.id,
     })
     .select("id")
