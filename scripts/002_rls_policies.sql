@@ -1,16 +1,20 @@
--- ComunidadSTR: 002_rls_policies.sql
--- Enables RLS, creates policies, and adds the profile auto-creation trigger.
+-- ============================================================
+-- ComunidadSTR  002_rls_policies.sql
+-- Idempotent: safe to run multiple times.
+-- Enables RLS, creates policies, creates profile trigger.
+-- ============================================================
 
 -- ============================================================
--- Enable RLS on all tables
+-- 1. Enable RLS on every table
 -- ============================================================
-ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.activities ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.profiles             ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.activities           ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.activity_memberships ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.checkins ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.checkins             ENABLE ROW LEVEL SECURITY;
 
 -- ============================================================
--- Profiles: select/update only own row; insert own row
+-- 2. profiles
+--    - Users can read, insert, and update ONLY their own row.
 -- ============================================================
 DO $$ BEGIN
   CREATE POLICY "profiles_select_own" ON public.profiles
@@ -28,11 +32,18 @@ DO $$ BEGIN
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 -- ============================================================
--- Activities: select for all authenticated; insert/update/delete by creator
+-- 3. activities
+--    - Anyone (anon + authenticated) can SELECT (home page).
+--    - Only authenticated users can INSERT their own.
+--    - Only the creator can UPDATE or DELETE.
 -- ============================================================
 DO $$ BEGIN
-  CREATE POLICY "activities_select_authenticated" ON public.activities
-    FOR SELECT TO authenticated USING (true);
+  DROP POLICY IF EXISTS "activities_select_authenticated" ON public.activities;
+EXCEPTION WHEN undefined_object THEN NULL; END $$;
+
+DO $$ BEGIN
+  CREATE POLICY "activities_select_public" ON public.activities
+    FOR SELECT USING (true);
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 DO $$ BEGIN
@@ -54,11 +65,13 @@ DO $$ BEGIN
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 -- ============================================================
--- Activity memberships: select/insert/update/delete only own rows
+-- 4. activity_memberships
+--    - Users can read, insert, update, delete ONLY their own rows.
 -- ============================================================
 DO $$ BEGIN
   CREATE POLICY "memberships_select_own" ON public.activity_memberships
-    FOR SELECT TO authenticated USING (auth.uid() = user_id);
+    FOR SELECT TO authenticated
+    USING (auth.uid() = user_id);
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 DO $$ BEGIN
@@ -69,20 +82,24 @@ EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 DO $$ BEGIN
   CREATE POLICY "memberships_update_own" ON public.activity_memberships
-    FOR UPDATE TO authenticated USING (auth.uid() = user_id);
+    FOR UPDATE TO authenticated
+    USING (auth.uid() = user_id);
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 DO $$ BEGIN
   CREATE POLICY "memberships_delete_own" ON public.activity_memberships
-    FOR DELETE TO authenticated USING (auth.uid() = user_id);
+    FOR DELETE TO authenticated
+    USING (auth.uid() = user_id);
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 -- ============================================================
--- Checkins: select/insert only own rows
+-- 5. checkins
+--    - Users can read and insert ONLY their own rows.
 -- ============================================================
 DO $$ BEGIN
   CREATE POLICY "checkins_select_own" ON public.checkins
-    FOR SELECT TO authenticated USING (auth.uid() = user_id);
+    FOR SELECT TO authenticated
+    USING (auth.uid() = user_id);
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 DO $$ BEGIN
@@ -92,7 +109,8 @@ DO $$ BEGIN
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 -- ============================================================
--- Auto-create profile on signup trigger
+-- 6. Auto-create profile on signup (trigger)
+--    Runs as SECURITY DEFINER to bypass RLS.
 -- ============================================================
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS TRIGGER
@@ -102,14 +120,8 @@ SET search_path = public
 AS $$
 BEGIN
   INSERT INTO public.profiles (id, email, role, created_at)
-  VALUES (
-    NEW.id,
-    NEW.email,
-    'user',
-    now()
-  )
+  VALUES (NEW.id, NEW.email, 'user', now())
   ON CONFLICT (id) DO NOTHING;
-
   RETURN NEW;
 END;
 $$;
