@@ -105,8 +105,8 @@ export default async function ActivityPage({ params }: ActivityPageProps) {
           </div>
         </div>
 
-        {/* Private location -- only for approved members */}
-        {activity.location_private && isApproved && (
+        {/* Private location -- only for approved members or creator */}
+        {activity.location_private && (isApproved || isCreator) && (
           <div className="flex items-start gap-3">
             <Lock className="w-4 h-4 text-accent mt-0.5 shrink-0" />
             <div>
@@ -119,7 +119,7 @@ export default async function ActivityPage({ params }: ActivityPageProps) {
         )}
 
         {/* Hint for non-approved users when private location exists */}
-        {activity.location_private && !isApproved && (
+        {activity.location_private && !isApproved && !isCreator && (
           <div className="flex items-start gap-3">
             <Lock className="w-4 h-4 text-muted-foreground/50 mt-0.5 shrink-0" />
             <p className="text-[11px] text-muted-foreground/60 leading-relaxed">
@@ -180,7 +180,7 @@ export default async function ActivityPage({ params }: ActivityPageProps) {
         )}
 
         {/* Creator: show host check-in code */}
-        {isCreator && isApproved && (
+        {isCreator && (
           <div className="flex items-center gap-3 border border-border p-4">
             <KeyRound className="w-4 h-4 text-muted-foreground shrink-0" />
             <div className="flex-1">

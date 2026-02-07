@@ -1,4 +1,5 @@
 import { ActivitySearch } from "@/components/activity-search"
+import { ActivityCard } from "@/components/activity-card"
 import { getActivities } from "@/lib/actions"
 import { createClient } from "@/lib/supabase/server"
 import Link from "next/link"
@@ -9,6 +10,13 @@ export default async function HomePage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   const activities = await getActivities()
+
+  const myActivities = user
+    ? activities.filter((a) => a.created_by === user.id)
+    : []
+  const otherActivities = user
+    ? activities.filter((a) => a.created_by !== user.id)
+    : activities
 
   return (
     <div className="px-4 py-8">
@@ -47,6 +55,25 @@ export default async function HomePage() {
         </div>
       )}
 
+      {user && myActivities.length > 0 && (
+        <section className="mb-8">
+          <div className="flex items-center gap-2 mb-4">
+            <div className="w-1.5 h-1.5 bg-foreground rounded-full" />
+            <h2 className="text-xs text-muted-foreground uppercase tracking-[0.2em]">
+              Mis actividades
+            </h2>
+            <span className="text-[10px] text-muted-foreground/50 ml-auto">
+              {myActivities.length}
+            </span>
+          </div>
+          <div className="flex flex-col gap-3">
+            {myActivities.map((activity) => (
+              <ActivityCard key={activity.id} activity={activity} isOwn />
+            ))}
+          </div>
+        </section>
+      )}
+
       <section>
         <div className="flex items-center gap-2 mb-4">
           <div className="w-1.5 h-1.5 bg-accent rounded-full" />
@@ -55,7 +82,7 @@ export default async function HomePage() {
           </h2>
         </div>
 
-        <ActivitySearch activities={activities} hasUser={!!user} />
+        <ActivitySearch activities={otherActivities} hasUser={!!user} />
       </section>
     </div>
   )
