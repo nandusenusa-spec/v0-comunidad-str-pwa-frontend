@@ -1,11 +1,12 @@
 import { notFound } from "next/navigation"
 import Link from "next/link"
 import { Badge } from "@/components/ui/badge"
-import { ArrowLeft, Clock, MapPin, Users, Repeat, CalendarPlus } from "lucide-react"
+import { ArrowLeft, Clock, MapPin, Users, Repeat, CalendarPlus, KeyRound } from "lucide-react"
 import { getActivity, getUserMemberships, getUserCheckins } from "@/lib/actions"
 import { createClient } from "@/lib/supabase/server"
 import { JoinButton } from "./join-button"
-import { Button } from "@/components/ui/button"
+import { CheckinCodeInput } from "./checkin-code-input"
+import type { RecurringSlot } from "@/lib/types"
 
 const DAY_LABELS: Record<string, string> = {
   monday: "Lunes",
@@ -19,9 +20,13 @@ const DAY_LABELS: Record<string, string> = {
 
 const DAY_ORDER = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
 
-function formatRecurringDays(days: string[]): string {
+function formatRecurringDays(days: string[], schedule: RecurringSlot[]): string {
   const sorted = [...days].sort((a, b) => DAY_ORDER.indexOf(a) - DAY_ORDER.indexOf(b))
-  const labels = sorted.map((d) => DAY_LABELS[d] || d)
+  const timeMap = new Map(schedule.map((s) => [s.day, s.time]))
+  const labels = sorted.map((d) => {
+    const time = timeMap.get(d)
+    return time ? `${DAY_LABELS[d] || d} ${time}` : (DAY_LABELS[d] || d)
+  })
   if (labels.length <= 2) return labels.join(" y ")
   return labels.slice(0, -1).join(", ") + " y " + labels[labels.length - 1]
 }
@@ -45,9 +50,10 @@ export default async function ActivityPage({ params }: ActivityPageProps) {
     : [[], []]
   const isJoined = memberships.includes(id)
   const isCheckedIn = checkins.includes(id)
+  const isCreator = user?.id === activity.created_by
 
   const formattedDate = activity.is_recurring
-    ? formatRecurringDays(activity.recurring_days)
+    ? formatRecurringDays(activity.recurring_days, activity.recurring_schedule || [])
     : new Date(activity.starts_at).toLocaleDateString("es-AR", {
         weekday: "long",
         month: "long",
@@ -136,11 +142,23 @@ export default async function ActivityPage({ params }: ActivityPageProps) {
           isCheckedIn={isCheckedIn}
           isAuthenticated={!!user} 
         />
-        
-        {isJoined && !isCheckedIn && (
-          <Button asChild variant="outline" className="w-full h-12 text-xs uppercase tracking-[0.2em] bg-transparent">
-            <Link href={`/activity/${id}/checkin`}>Hacer check-in</Link>
-          </Button>
+
+        {isCreator && isJoined && (
+          <div className="flex items-center gap-3 border border-border p-4">
+            <KeyRound className="w-4 h-4 text-muted-foreground shrink-0" />
+            <div className="flex-1">
+              <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">
+                Tu codigo de check-in
+              </p>
+              <p className="text-2xl font-mono tracking-[0.4em] text-foreground">
+                {activity.checkin_code}
+              </p>
+            </div>
+          </div>
+        )}
+
+        {!isCreator && isJoined && !isCheckedIn && (
+          <CheckinCodeInput activityId={id} />
         )}
 
         {isJoined && (

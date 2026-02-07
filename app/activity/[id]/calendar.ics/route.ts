@@ -37,9 +37,9 @@ export async function GET(
   }
 
   const now = new Date()
-  const startsAt = new Date(activity.starts_at)
   const durationMs = 60 * 60 * 1000 // 60 minutes default
-  const endsAt = new Date(startsAt.getTime() + durationMs)
+  const schedule = (activity.recurring_schedule || []) as { day: string; time: string }[]
+  const timeMap = new Map(schedule.map((s: { day: string; time: string }) => [s.day, s.time]))
 
   const lines: string[] = [
     "BEGIN:VCALENDAR",
@@ -47,28 +47,77 @@ export async function GET(
     "PRODID:-//ComunidadSTR//Calendar//ES",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
-    "BEGIN:VEVENT",
-    `UID:${activity.id}@comunidadstr`,
-    `DTSTAMP:${toICSDate(now)}`,
-    `DTSTART:${toICSDate(startsAt)}`,
-    `DTEND:${toICSDate(endsAt)}`,
-    `SUMMARY:${escapeICS(activity.title)}`,
-    `LOCATION:${escapeICS(activity.spot_name)}`,
   ]
 
-  if (activity.description) {
-    lines.push(`DESCRIPTION:${escapeICS(activity.description)}`)
-  }
-
   if (activity.is_recurring && activity.recurring_days?.length > 0) {
-    const byDay = activity.recurring_days
-      .map((d: string) => DAY_TO_ICS[d])
-      .filter(Boolean)
-      .join(",")
-    lines.push(`RRULE:FREQ=WEEKLY;BYDAY=${byDay}`)
+    // Check if all days share the same time (or no times at all)
+    const times = activity.recurring_days.map((d: string) => timeMap.get(d) || "")
+    const allSame = times.every((t: string) => t === times[0])
+
+    if (allSame) {
+      // Single VEVENT with RRULE BYDAY for all days
+      const refTime = times[0] || "12:00"
+      const [h, m] = refTime.split(":").map(Number)
+      const refDate = new Date()
+      refDate.setHours(h, m, 0, 0)
+      const refEnd = new Date(refDate.getTime() + durationMs)
+      const byDay = activity.recurring_days.map((d: string) => DAY_TO_ICS[d]).filter(Boolean).join(",")
+
+      lines.push(
+        "BEGIN:VEVENT",
+        `UID:${activity.id}@comunidadstr`,
+        `DTSTAMP:${toICSDate(now)}`,
+        `DTSTART:${toICSDate(refDate)}`,
+        `DTEND:${toICSDate(refEnd)}`,
+        `SUMMARY:${escapeICS(activity.title)}`,
+        `LOCATION:${escapeICS(activity.spot_name)}`,
+        `RRULE:FREQ=WEEKLY;BYDAY=${byDay}`,
+      )
+      if (activity.description) lines.push(`DESCRIPTION:${escapeICS(activity.description)}`)
+      lines.push("END:VEVENT")
+    } else {
+      // Separate VEVENT per day with different times
+      for (const day of activity.recurring_days as string[]) {
+        const time = timeMap.get(day) || "12:00"
+        const [h, m] = time.split(":").map(Number)
+        const refDate = new Date()
+        refDate.setHours(h, m, 0, 0)
+        const refEnd = new Date(refDate.getTime() + durationMs)
+        const icsDay = DAY_TO_ICS[day]
+        if (!icsDay) continue
+
+        lines.push(
+          "BEGIN:VEVENT",
+          `UID:${activity.id}-${day}@comunidadstr`,
+          `DTSTAMP:${toICSDate(now)}`,
+          `DTSTART:${toICSDate(refDate)}`,
+          `DTEND:${toICSDate(refEnd)}`,
+          `SUMMARY:${escapeICS(activity.title)}`,
+          `LOCATION:${escapeICS(activity.spot_name)}`,
+          `RRULE:FREQ=WEEKLY;BYDAY=${icsDay}`,
+        )
+        if (activity.description) lines.push(`DESCRIPTION:${escapeICS(activity.description)}`)
+        lines.push("END:VEVENT")
+      }
+    }
+  } else {
+    // One-time event
+    const startsAt = new Date(activity.starts_at)
+    const endsAt = new Date(startsAt.getTime() + durationMs)
+    lines.push(
+      "BEGIN:VEVENT",
+      `UID:${activity.id}@comunidadstr`,
+      `DTSTAMP:${toICSDate(now)}`,
+      `DTSTART:${toICSDate(startsAt)}`,
+      `DTEND:${toICSDate(endsAt)}`,
+      `SUMMARY:${escapeICS(activity.title)}`,
+      `LOCATION:${escapeICS(activity.spot_name)}`,
+    )
+    if (activity.description) lines.push(`DESCRIPTION:${escapeICS(activity.description)}`)
+    lines.push("END:VEVENT")
   }
 
-  lines.push("END:VEVENT", "END:VCALENDAR")
+  lines.push("END:VCALENDAR")
 
   const icsContent = lines.join("\r\n")
   const filename = `${activity.title.replace(/[^a-zA-Z0-9]/g, "_")}.ics`
