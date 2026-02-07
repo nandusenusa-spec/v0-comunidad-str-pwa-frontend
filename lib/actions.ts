@@ -2,7 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server"
 import { revalidatePath } from "next/cache"
-import type { Activity, ActivityWithCheckin, ActivityWithMembership, Profile, RecurringSlot } from "./types"
+import type { Activity, ActivityWithCheckin, ActivityWithMembership, MembershipStatus, Profile, RecurringSlot } from "./types"
 
 function generateCheckinCode(): string {
   return String(Math.floor(100000 + Math.random() * 900000))
@@ -356,7 +356,7 @@ export async function getUserJoinedActivities(): Promise<{ data: ActivityWithMem
   }
 }
 
-export async function getMembershipStatus(activityId: string): Promise<string | null> {
+export async function getMembershipStatus(activityId: string): Promise<MembershipStatus | null> {
   const supabase = await createClient()
   const {
     data: { user },
@@ -372,7 +372,7 @@ export async function getMembershipStatus(activityId: string): Promise<string | 
     .single()
 
   if (error || !data) return null
-  return data.status
+  return data.status as MembershipStatus
 }
 
 export async function getPendingRequests(activityId: string): Promise<{ user_id: string; email: string; created_at: string }[]> {
