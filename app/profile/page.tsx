@@ -48,12 +48,6 @@ export default async function ProfilePage() {
         </p>
       </header>
 
-      <div className="p-3 border border-border bg-card/50 mb-8">
-        <p className="text-[10px] text-muted-foreground uppercase tracking-wider">
-          MVP: validacion simulada
-        </p>
-      </div>
-
       <section className="mb-10">
         <div className="flex items-center gap-2 mb-6">
           <Users className="w-4 h-4 text-muted-foreground" />

@@ -44,12 +44,6 @@ export default async function HomePage() {
         </div>
       )}
 
-      <div className="p-3 border border-border bg-card/50 mb-6">
-        <p className="text-[10px] text-muted-foreground uppercase tracking-wider">
-          MVP: validacion simulada
-        </p>
-      </div>
-
       <section>
         <div className="flex items-center gap-2 mb-4">
           <div className="w-1.5 h-1.5 bg-accent rounded-full" />

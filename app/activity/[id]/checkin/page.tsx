@@ -49,12 +49,6 @@ export default async function CheckinPage({ params }: CheckinPageProps) {
         </p>
       </header>
 
-      <div className="p-3 border border-border bg-card/50 mb-8">
-        <p className="text-[10px] text-muted-foreground uppercase tracking-wider">
-          MVP: validation is mock
-        </p>
-      </div>
-
       <CheckinButton 
         activityId={id} 
         alreadyCheckedIn={alreadyCheckedIn} 
