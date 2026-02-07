@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation"
 import Link from "next/link"
 import { Badge } from "@/components/ui/badge"
-import { ArrowLeft, Clock, MapPin, Users, Repeat } from "lucide-react"
+import { ArrowLeft, Clock, MapPin, Users, Repeat, CalendarPlus } from "lucide-react"
 import { getActivity, getUserMemberships, getUserCheckins } from "@/lib/actions"
 import { createClient } from "@/lib/supabase/server"
 import { JoinButton } from "./join-button"
@@ -141,6 +141,17 @@ export default async function ActivityPage({ params }: ActivityPageProps) {
           <Button asChild variant="outline" className="w-full h-12 text-xs uppercase tracking-[0.2em] bg-transparent">
             <Link href={`/activity/${id}/checkin`}>Hacer check-in</Link>
           </Button>
+        )}
+
+        {isJoined && (
+          <a
+            href={`/activity/${id}/calendar.ics`}
+            download
+            className="w-full h-10 flex items-center justify-center gap-2 border border-border text-muted-foreground hover:text-foreground hover:border-foreground/30 transition-colors text-[10px] uppercase tracking-[0.2em]"
+          >
+            <CalendarPlus className="w-3.5 h-3.5" />
+            Agregar al calendario
+          </a>
         )}
       </div>
     </div>
