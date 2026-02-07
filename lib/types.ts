@@ -25,7 +25,7 @@ export interface ActivityMembership {
   user_id: string
   activity_id: string
   status: "joined" | "left"
-  joined_at: string
+  created_at: string
 }
 
 export interface Checkin {
@@ -33,7 +33,7 @@ export interface Checkin {
   user_id: string
   activity_id: string
   method: string
-  checked_in_at: string
+  created_at: string
 }
 
 export interface ActivityWithCheckin extends Activity {
