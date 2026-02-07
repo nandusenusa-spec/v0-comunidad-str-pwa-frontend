@@ -64,6 +64,7 @@ export async function createActivity(formData: {
   is_recurring?: boolean
   recurring_days?: string[]
   recurring_schedule?: RecurringSlot[]
+  location_private?: string
 }): Promise<{ success: boolean; error?: string; activityId?: string }> {
   const supabase = await createClient()
   const {
@@ -105,6 +106,7 @@ export async function createActivity(formData: {
       recurring_days: isRecurring ? recurringDays : [],
       recurring_schedule: isRecurring ? recurringSchedule : [],
       checkin_code: generateCheckinCode(),
+      location_private: formData.location_private || null,
       created_by: user.id,
     })
     .select("id")
@@ -352,4 +354,141 @@ export async function getUserJoinedActivities(): Promise<{ data: ActivityWithMem
     })) || [],
     error: null,
   }
+}
+
+export async function getMembershipStatus(activityId: string): Promise<string | null> {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) return null
+
+  const { data, error } = await supabase
+    .from("activity_memberships")
+    .select("status")
+    .eq("user_id", user.id)
+    .eq("activity_id", activityId)
+    .single()
+
+  if (error || !data) return null
+  return data.status
+}
+
+export async function getPendingRequests(activityId: string): Promise<{ user_id: string; email: string; created_at: string }[]> {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) return []
+
+  // Verify caller is the creator
+  const { data: activity } = await supabase
+    .from("activities")
+    .select("created_by")
+    .eq("id", activityId)
+    .single()
+
+  if (!activity || activity.created_by !== user.id) return []
+
+  const { data, error } = await supabase
+    .from("activity_memberships")
+    .select("user_id, created_at")
+    .eq("activity_id", activityId)
+    .eq("status", "pending")
+    .order("created_at", { ascending: true })
+
+  if (error || !data) return []
+
+  // Fetch emails from auth.users via profiles
+  const userIds = data.map((m) => m.user_id)
+  const { data: profiles } = await supabase
+    .from("profiles")
+    .select("id, username")
+    .in("id", userIds)
+
+  const profileMap = new Map((profiles || []).map((p) => [p.id, p.username || "Usuario"]))
+
+  return data.map((m) => ({
+    user_id: m.user_id,
+    email: profileMap.get(m.user_id) || "Usuario",
+    created_at: m.created_at,
+  }))
+}
+
+export async function approveRequest(
+  activityId: string,
+  userId: string,
+): Promise<{ success: boolean; error?: string }> {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) return { success: false, error: "No autenticado" }
+
+  // Verify caller is the creator
+  const { data: activity } = await supabase
+    .from("activities")
+    .select("created_by")
+    .eq("id", activityId)
+    .single()
+
+  if (!activity || activity.created_by !== user.id) {
+    return { success: false, error: "Solo el creador puede aprobar solicitudes" }
+  }
+
+  const { error } = await supabase
+    .from("activity_memberships")
+    .update({ status: "approved" })
+    .eq("activity_id", activityId)
+    .eq("user_id", userId)
+    .eq("status", "pending")
+
+  if (error) {
+    console.error("[v0] approveRequest failed:", error.message, error.code)
+    return { success: false, error: error.message }
+  }
+
+  revalidatePath(`/activity/${activityId}`)
+  return { success: true }
+}
+
+export async function rejectRequest(
+  activityId: string,
+  userId: string,
+): Promise<{ success: boolean; error?: string }> {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) return { success: false, error: "No autenticado" }
+
+  // Verify caller is the creator
+  const { data: activity } = await supabase
+    .from("activities")
+    .select("created_by")
+    .eq("id", activityId)
+    .single()
+
+  if (!activity || activity.created_by !== user.id) {
+    return { success: false, error: "Solo el creador puede rechazar solicitudes" }
+  }
+
+  const { error } = await supabase
+    .from("activity_memberships")
+    .update({ status: "rejected" })
+    .eq("activity_id", activityId)
+    .eq("user_id", userId)
+    .eq("status", "pending")
+
+  if (error) {
+    console.error("[v0] rejectRequest failed:", error.message, error.code)
+    return { success: false, error: error.message }
+  }
+
+  revalidatePath(`/activity/${activityId}`)
+  return { success: true }
 }

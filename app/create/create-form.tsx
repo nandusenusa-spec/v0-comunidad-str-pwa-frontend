@@ -59,6 +59,7 @@ export function CreateActivityForm() {
     const spot_name = formData.get("spot_name") as string
     const description = formData.get("description") as string
     const capacity = formData.get("capacity") as string
+    const location_private = formData.get("location_private") as string
 
     // Client-side validation
     if (isRecurring) {
@@ -106,6 +107,7 @@ export function CreateActivityForm() {
         is_recurring: isRecurring,
         recurring_days: isRecurring ? selectedDays : [],
         recurring_schedule: recurringSchedule,
+        location_private: location_private || undefined,
       })
 
       if (!result.success) {
@@ -253,6 +255,21 @@ export function CreateActivityForm() {
           />
         </div>
       )}
+
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="location_private" className="text-xs uppercase tracking-wider text-muted-foreground">
+          Ubicacion exacta (opcional)
+        </Label>
+        <Input
+          id="location_private"
+          name="location_private"
+          placeholder="Ej: Av. Libertador 1234, Piso 3"
+          className="h-12 bg-card border-border text-foreground placeholder:text-muted-foreground"
+        />
+        <p className="text-[10px] text-muted-foreground/60 leading-relaxed">
+          Solo visible para miembros aprobados.
+        </p>
+      </div>
 
       <div className="flex flex-col gap-2">
         <Label htmlFor="description" className="text-xs uppercase tracking-wider text-muted-foreground">
