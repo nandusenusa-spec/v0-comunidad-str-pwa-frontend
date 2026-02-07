@@ -5,9 +5,9 @@ import { Button } from "@/components/ui/button"
 export default async function AuthErrorPage({
   searchParams,
 }: {
-  searchParams: { error?: string }
+  searchParams: Promise<{ error?: string }>
 }) {
-  const params = searchParams
+  const params = await searchParams
 
   return (
     <div className="px-4 py-8 min-h-[calc(100vh-5rem)]">
