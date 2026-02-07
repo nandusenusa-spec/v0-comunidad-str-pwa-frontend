@@ -14,11 +14,16 @@ export default async function ProfilePage() {
     redirect("/auth/login")
   }
 
-  const [activityHistory, joinedActivities, profile] = await Promise.all([
+  const [historyResult, joinedResult, profile] = await Promise.all([
     getUserActivityHistory(),
     getUserJoinedActivities(),
     getProfile(),
   ])
+
+  const activityHistory = historyResult.data
+  const joinedActivities = joinedResult.data
+  const historyError = historyResult.error
+  const joinedError = joinedResult.error
 
   return (
     <div className="px-4 py-8">
@@ -56,7 +61,14 @@ export default async function ProfilePage() {
           </h2>
         </div>
 
-        {joinedActivities.length === 0 ? (
+        {joinedError ? (
+          <div className="text-center py-8 border border-destructive/30 bg-destructive/5">
+            <p className="text-sm text-destructive">
+              Error al cargar actividades unidas
+            </p>
+            <p className="text-xs text-muted-foreground mt-1">{joinedError}</p>
+          </div>
+        ) : joinedActivities.length === 0 ? (
           <div className="text-center py-8 border border-border bg-card">
             <p className="text-sm text-muted-foreground">
               Aun no te uniste a ninguna actividad
@@ -94,7 +106,14 @@ export default async function ProfilePage() {
           </h2>
         </div>
 
-        {activityHistory.length === 0 ? (
+        {historyError ? (
+          <div className="text-center py-8 border border-destructive/30 bg-destructive/5">
+            <p className="text-sm text-destructive">
+              Error al cargar historial de check-ins
+            </p>
+            <p className="text-xs text-muted-foreground mt-1">{historyError}</p>
+          </div>
+        ) : activityHistory.length === 0 ? (
           <div className="text-center py-8 border border-border bg-card">
             <p className="text-sm text-muted-foreground">
               Sin check-ins todavia
