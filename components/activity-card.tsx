@@ -4,18 +4,35 @@ import { Button } from "@/components/ui/button"
 import { MapPin } from "lucide-react"
 import type { Activity } from "@/lib/types"
 
+const SHORT_DAY_LABELS: Record<string, string> = {
+  monday: "Lun",
+  tuesday: "Mar",
+  wednesday: "Mie",
+  thursday: "Jue",
+  friday: "Vie",
+  saturday: "Sab",
+  sunday: "Dom",
+}
+
+const DAY_ORDER = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+
 interface ActivityCardProps {
   activity: Activity
 }
 
 export function ActivityCard({ activity }: ActivityCardProps) {
-  const formattedDate = new Date(activity.starts_at).toLocaleDateString("en-US", {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  })
+  const formattedDate = activity.is_recurring
+    ? activity.recurring_days
+        .sort((a, b) => DAY_ORDER.indexOf(a) - DAY_ORDER.indexOf(b))
+        .map((d) => SHORT_DAY_LABELS[d] || d)
+        .join(", ")
+    : new Date(activity.starts_at).toLocaleDateString("es-AR", {
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+      })
 
   return (
     <div className="bg-card border border-border p-4 flex flex-col gap-3">
@@ -36,10 +53,10 @@ export function ActivityCard({ activity }: ActivityCardProps) {
       </div>
       <div className="flex items-center justify-between">
         <span className="text-xs text-muted-foreground uppercase tracking-wider">
-          {formattedDate}
+          {activity.is_recurring ? `Recurrente: ${formattedDate}` : formattedDate}
         </span>
         <Button asChild variant="outline" size="sm" className="text-xs uppercase tracking-wider h-7 px-3 bg-transparent">
-          <Link href={`/activity/${activity.id}`}>View</Link>
+          <Link href={`/activity/${activity.id}`}>Ver</Link>
         </Button>
       </div>
     </div>
