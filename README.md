@@ -10,7 +10,7 @@ Click the **three dots (⋮)** in the top-right of the preview → **Download ZI
 
 ### 2. Create GitHub Repository
 
-```bash
+\`\`\`bash
 # Unzip and navigate to the folder
 unzip comunidadstr-mvp.zip
 cd comunidadstr-mvp
@@ -22,7 +22,7 @@ git commit -m "Initial commit"
 git branch -M main
 git remote add origin https://github.com/YOUR_USERNAME/comunidadstr-mvp.git
 git push -u origin main
-```
+\`\`\`
 
 Or: Go to github.com → New repository → Upload files → drag the unzipped folder contents.
 
@@ -64,13 +64,13 @@ The SQL migration is in `scripts/001_create_tables.sql`. Run it in Supabase SQL 
 
 ## Local Development
 
-```bash
+\`\`\`bash
 npm install
 npm run dev
-```
+\`\`\`
 
 Requires `.env.local`:
-```
+\`\`\`
 NEXT_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
-```
+\`\`\`
