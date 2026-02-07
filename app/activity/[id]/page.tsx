@@ -2,7 +2,7 @@ import { notFound } from "next/navigation"
 import Link from "next/link"
 import { Badge } from "@/components/ui/badge"
 import { ArrowLeft, Clock, MapPin, Users } from "lucide-react"
-import { getActivity, getUserMemberships } from "@/lib/actions"
+import { getActivity, getUserMemberships, getUserCheckins } from "@/lib/actions"
 import { createClient } from "@/lib/supabase/server"
 import { JoinButton } from "./join-button"
 import { Button } from "@/components/ui/button"
@@ -21,8 +21,11 @@ export default async function ActivityPage({ params }: ActivityPageProps) {
 
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  const memberships = user ? await getUserMemberships() : []
+  const [memberships, checkins] = user
+    ? await Promise.all([getUserMemberships(), getUserCheckins()])
+    : [[], []]
   const isJoined = memberships.includes(id)
+  const isCheckedIn = checkins.includes(id)
 
   const formattedDate = new Date(activity.starts_at).toLocaleDateString("en-US", {
     weekday: "long",
@@ -105,12 +108,13 @@ export default async function ActivityPage({ params }: ActivityPageProps) {
         <JoinButton 
           activityId={id} 
           isJoined={isJoined} 
+          isCheckedIn={isCheckedIn}
           isAuthenticated={!!user} 
         />
         
-        {isJoined && (
+        {isJoined && !isCheckedIn && (
           <Button asChild variant="outline" className="w-full h-12 text-xs uppercase tracking-[0.2em] bg-transparent">
-            <Link href={`/activity/${id}/checkin`}>Go to check-in</Link>
+            <Link href={`/activity/${id}/checkin`}>Hacer check-in</Link>
           </Button>
         )}
       </div>

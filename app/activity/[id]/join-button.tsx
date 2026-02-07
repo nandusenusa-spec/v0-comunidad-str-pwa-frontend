@@ -9,10 +9,11 @@ import Link from "next/link"
 interface JoinButtonProps {
   activityId: string
   isJoined: boolean
+  isCheckedIn: boolean
   isAuthenticated: boolean
 }
 
-export function JoinButton({ activityId, isJoined, isAuthenticated }: JoinButtonProps) {
+export function JoinButton({ activityId, isJoined, isCheckedIn, isAuthenticated }: JoinButtonProps) {
   const [joined, setJoined] = useState(isJoined)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -21,15 +22,23 @@ export function JoinButton({ activityId, isJoined, isAuthenticated }: JoinButton
   if (!isAuthenticated) {
     return (
       <Button asChild className="w-full h-12 text-xs uppercase tracking-[0.2em] font-medium">
-        <Link href="/auth/login">Sign in to join</Link>
+        <Link href="/auth/login">Inicia sesion para unirte</Link>
       </Button>
+    )
+  }
+
+  if (isCheckedIn) {
+    return (
+      <div className="w-full h-12 flex items-center justify-center border border-accent bg-accent/10 text-accent text-xs uppercase tracking-[0.2em] font-medium">
+        Asististe
+      </div>
     )
   }
 
   if (joined) {
     return (
       <div className="w-full h-12 flex items-center justify-center border border-accent bg-accent/10 text-accent text-xs uppercase tracking-[0.2em] font-medium">
-        Joined
+        Te uniste
       </div>
     )
   }
@@ -43,10 +52,10 @@ export function JoinButton({ activityId, isJoined, isAuthenticated }: JoinButton
         setJoined(true)
         router.refresh()
       } else {
-        setError(result.error || "Failed to join activity")
+        setError(result.error || "No se pudo unir a la actividad")
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "An error occurred")
+      setError(err instanceof Error ? err.message : "Ocurrio un error")
     } finally {
       setLoading(false)
     }
@@ -59,7 +68,7 @@ export function JoinButton({ activityId, isJoined, isAuthenticated }: JoinButton
         disabled={loading}
         className="w-full h-12 text-xs uppercase tracking-[0.2em] font-medium"
       >
-        {loading ? "Joining..." : "Join activity"}
+        {loading ? "Uniendose..." : "Unirme"}
       </Button>
       {error && (
         <p className="text-xs text-destructive uppercase tracking-wider text-center">{error}</p>
