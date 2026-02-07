@@ -13,6 +13,8 @@ export interface RecurringSlot {
   time: string
 }
 
+export type MembershipStatus = "pending" | "approved" | "rejected" | "left"
+
 export interface Activity {
   id: string
   title: string
@@ -25,6 +27,9 @@ export interface Activity {
   recurring_days: string[]
   recurring_schedule: RecurringSlot[]
   checkin_code: string
+  location_private: string | null
+  latitude: number | null
+  longitude: number | null
   created_by: string
   created_at: string
 }
@@ -33,7 +38,13 @@ export interface ActivityMembership {
   id: string
   user_id: string
   activity_id: string
-  status: "joined" | "left"
+  status: MembershipStatus
+  created_at: string
+}
+
+export interface PendingRequest {
+  user_id: string
+  email: string
   created_at: string
 }
 

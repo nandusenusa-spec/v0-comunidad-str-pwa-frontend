@@ -131,10 +131,20 @@ export async function joinActivity(
     return { success: false, error: "Not authenticated" }
   }
 
+  // Check if user is the creator (auto-approve)
+  const { data: activity } = await supabase
+    .from("activities")
+    .select("created_by")
+    .eq("id", activityId)
+    .single()
+
+  const isCreator = activity?.created_by === user.id
+  const status = isCreator ? "approved" : "pending"
+
   const { error } = await supabase.from("activity_memberships").insert({
     user_id: user.id,
     activity_id: activityId,
-    status: "joined",
+    status,
   })
 
   if (error) {
@@ -243,7 +253,7 @@ export async function getUserMemberships(): Promise<string[]> {
     .from("activity_memberships")
     .select("activity_id")
     .eq("user_id", user.id)
-    .eq("status", "joined")
+    .eq("status", "approved")
 
   if (error) {
     console.error("[v0] getUserMemberships failed:", error.message, error.code)
@@ -327,7 +337,7 @@ export async function getUserJoinedActivities(): Promise<{ data: ActivityWithMem
     `,
     )
     .eq("user_id", user.id)
-    .eq("status", "joined")
+    .eq("status", "approved")
     .order("created_at", { ascending: false })
 
   if (error) {
