@@ -35,8 +35,15 @@ function LoginForm() {
       })
       if (error) throw error
       setIsSent(true)
-    } catch (error: unknown) {
-      setError(error instanceof Error ? error.message : "An error occurred")
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Error desconocido"
+      if (msg.toLowerCase().includes("rate limit") || msg.toLowerCase().includes("sending confirmation")) {
+        setError("Demasiados intentos. Espera unos minutos antes de volver a intentar.")
+      } else if (msg.toLowerCase().includes("invalid") || msg.toLowerCase().includes("not allowed")) {
+        setError("Email invalido. Revisa que este bien escrito.")
+      } else {
+        setError(msg)
+      }
     } finally {
       setIsLoading(false)
     }

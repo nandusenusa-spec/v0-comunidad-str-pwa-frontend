@@ -18,9 +18,10 @@ const DAY_ORDER = ["monday", "tuesday", "wednesday", "thursday", "friday", "satu
 
 interface ActivityCardProps {
   activity: Activity
+  isOwn?: boolean
 }
 
-export function ActivityCard({ activity }: ActivityCardProps) {
+export function ActivityCard({ activity, isOwn }: ActivityCardProps) {
   const schedule = (activity.recurring_schedule || []) as { day: string; time: string }[]
   const timeMap = new Map(schedule.map((s) => [s.day, s.time]))
 
@@ -41,11 +42,18 @@ export function ActivityCard({ activity }: ActivityCardProps) {
       })
 
   return (
-    <div className="bg-card border border-border p-4 flex flex-col gap-3">
+    <div className={`bg-card border border-border p-4 flex flex-col gap-3 ${isOwn ? "border-l-2 border-l-foreground" : ""}`}>
       <div className="flex items-start justify-between gap-2">
-        <h3 className="text-sm font-medium text-foreground uppercase tracking-wide">
-          {activity.title}
-        </h3>
+        <div className="flex items-center gap-2">
+          <h3 className="text-sm font-medium text-foreground uppercase tracking-wide">
+            {activity.title}
+          </h3>
+          {isOwn && (
+            <span className="text-[9px] text-muted-foreground/50 uppercase tracking-wider">
+              Host
+            </span>
+          )}
+        </div>
         <Badge
           variant={activity.mode === "OPEN" ? "default" : "secondary"}
           className="text-[10px] uppercase tracking-widest shrink-0"
