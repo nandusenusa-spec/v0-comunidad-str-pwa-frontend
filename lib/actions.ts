@@ -356,6 +356,40 @@ export async function getUserJoinedActivities(): Promise<{ data: ActivityWithMem
   }
 }
 
+export async function getPendingCountsForHost(): Promise<Record<string, number>> {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) return {}
+
+  // Get all activities created by this user
+  const { data: myActivities } = await supabase
+    .from("activities")
+    .select("id")
+    .eq("created_by", user.id)
+
+  if (!myActivities || myActivities.length === 0) return {}
+
+  const activityIds = myActivities.map((a) => a.id)
+
+  // Count pending memberships for each
+  const { data, error } = await supabase
+    .from("activity_memberships")
+    .select("activity_id")
+    .in("activity_id", activityIds)
+    .eq("status", "pending")
+
+  if (error || !data) return {}
+
+  const counts: Record<string, number> = {}
+  for (const row of data) {
+    counts[row.activity_id] = (counts[row.activity_id] || 0) + 1
+  }
+  return counts
+}
+
 export async function getMembershipStatus(activityId: string): Promise<MembershipStatus | null> {
   const supabase = await createClient()
   const {

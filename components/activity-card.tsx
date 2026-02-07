@@ -19,9 +19,10 @@ const DAY_ORDER = ["monday", "tuesday", "wednesday", "thursday", "friday", "satu
 interface ActivityCardProps {
   activity: Activity
   isOwn?: boolean
+  pendingCount?: number
 }
 
-export function ActivityCard({ activity, isOwn }: ActivityCardProps) {
+export function ActivityCard({ activity, isOwn, pendingCount = 0 }: ActivityCardProps) {
   const schedule = (activity.recurring_schedule || []) as { day: string; time: string }[]
   const timeMap = new Map(schedule.map((s) => [s.day, s.time]))
 
@@ -65,6 +66,16 @@ export function ActivityCard({ activity, isOwn }: ActivityCardProps) {
         <MapPin className="w-3.5 h-3.5" />
         <span>{activity.spot_name}</span>
       </div>
+      {isOwn && pendingCount > 0 && (
+        <div className="flex items-center gap-2 text-xs text-accent">
+          <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-accent text-accent-foreground text-[10px] font-medium">
+            {pendingCount}
+          </span>
+          <span className="uppercase tracking-wider text-[10px]">
+            {pendingCount === 1 ? "Solicitud pendiente" : "Solicitudes pendientes"}
+          </span>
+        </div>
+      )}
       <div className="flex items-center justify-between">
         <span className="text-xs text-muted-foreground uppercase tracking-wider">
           {activity.is_recurring ? `Recurrente: ${formattedDate}` : formattedDate}

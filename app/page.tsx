@@ -1,6 +1,6 @@
 import { ActivitySearch } from "@/components/activity-search"
 import { ActivityCard } from "@/components/activity-card"
-import { getActivities } from "@/lib/actions"
+import { getActivities, getPendingCountsForHost } from "@/lib/actions"
 import { createClient } from "@/lib/supabase/server"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
@@ -17,6 +17,10 @@ export default async function HomePage() {
   const otherActivities = user
     ? activities.filter((a) => a.created_by !== user.id)
     : activities
+
+  const pendingCounts = user && myActivities.length > 0
+    ? await getPendingCountsForHost()
+    : {}
 
   return (
     <div className="px-4 py-8">
@@ -68,7 +72,7 @@ export default async function HomePage() {
           </div>
           <div className="flex flex-col gap-3">
             {myActivities.map((activity) => (
-              <ActivityCard key={activity.id} activity={activity} isOwn />
+              <ActivityCard key={activity.id} activity={activity} isOwn pendingCount={pendingCounts[activity.id] || 0} />
             ))}
           </div>
         </section>
