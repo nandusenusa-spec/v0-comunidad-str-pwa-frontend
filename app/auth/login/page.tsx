@@ -25,14 +25,16 @@ function LoginForm() {
     setError(null)
 
     try {
-      const callbackUrl = new URL("/auth/callback", window.location.origin)
+      const base =
+        process.env.NEXT_PUBLIC_SUPABASE_REDIRECT_URL ||
+        `${window.location.origin}/auth/callback`
+      const callbackUrl = new URL(base)
       callbackUrl.searchParams.set("next", next)
 
       const { error } = await supabase.auth.signInWithOtp({
         email,
         options: {
-          emailRedirectTo: process.env.NEXT_PUBLIC_SUPABASE_REDIRECT_URL ||
-            callbackUrl.toString(),
+          emailRedirectTo: callbackUrl.toString(),
         },
       })
       if (error) throw error
