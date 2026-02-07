@@ -8,6 +8,11 @@ export interface Profile {
   created_at: string
 }
 
+export interface RecurringSlot {
+  day: string
+  time: string
+}
+
 export interface Activity {
   id: string
   title: string
@@ -18,6 +23,8 @@ export interface Activity {
   capacity: number | null
   is_recurring: boolean
   recurring_days: string[]
+  recurring_schedule: RecurringSlot[]
+  checkin_code: string
   created_by: string
   created_at: string
 }

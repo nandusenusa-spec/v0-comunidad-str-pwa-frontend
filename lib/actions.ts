@@ -2,7 +2,11 @@
 
 import { createClient } from "@/lib/supabase/server"
 import { revalidatePath } from "next/cache"
-import type { Activity, ActivityWithCheckin, ActivityWithMembership, Profile } from "./types"
+import type { Activity, ActivityWithCheckin, ActivityWithMembership, Profile, RecurringSlot } from "./types"
+
+function generateCheckinCode(): string {
+  return String(Math.floor(100000 + Math.random() * 900000))
+}
 
 export async function getProfile(): Promise<Profile | null> {
   const supabase = await createClient()
@@ -59,6 +63,7 @@ export async function createActivity(formData: {
   capacity?: number
   is_recurring?: boolean
   recurring_days?: string[]
+  recurring_schedule?: RecurringSlot[]
 }): Promise<{ success: boolean; error?: string; activityId?: string }> {
   const supabase = await createClient()
   const {
@@ -85,6 +90,8 @@ export async function createActivity(formData: {
     }
   }
 
+  const recurringSchedule = formData.recurring_schedule ?? []
+
   const { data, error } = await supabase
     .from("activities")
     .insert({
@@ -96,6 +103,8 @@ export async function createActivity(formData: {
       capacity: formData.capacity || null,
       is_recurring: isRecurring,
       recurring_days: isRecurring ? recurringDays : [],
+      recurring_schedule: isRecurring ? recurringSchedule : [],
+      checkin_code: generateCheckinCode(),
       created_by: user.id,
     })
     .select("id")
@@ -168,6 +177,54 @@ export async function checkIn(
   }
 
   revalidatePath(`/activity/${activityId}/checkin`)
+  revalidatePath("/profile")
+  return { success: true }
+}
+
+export async function verifiedCheckIn(
+  activityId: string,
+  code: string,
+): Promise<{ success: boolean; error?: string; alreadyCheckedIn?: boolean }> {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) {
+    return { success: false, error: "No autenticado" }
+  }
+
+  // Fetch activity to validate code
+  const { data: activity, error: fetchError } = await supabase
+    .from("activities")
+    .select("checkin_code")
+    .eq("id", activityId)
+    .single()
+
+  if (fetchError || !activity) {
+    console.error("[v0] verifiedCheckIn fetch failed:", fetchError?.message, fetchError?.code)
+    return { success: false, error: "Actividad no encontrada" }
+  }
+
+  if (activity.checkin_code !== code.trim()) {
+    return { success: false, error: "Codigo incorrecto" }
+  }
+
+  const { error } = await supabase.from("checkins").insert({
+    user_id: user.id,
+    activity_id: activityId,
+    method: "host_code",
+  })
+
+  if (error) {
+    if (error.code === "23505") {
+      return { success: true, alreadyCheckedIn: true }
+    }
+    console.error("[v0] verifiedCheckIn insert failed:", error.message, error.code)
+    return { success: false, error: error.message }
+  }
+
+  revalidatePath(`/activity/${activityId}`)
   revalidatePath("/profile")
   return { success: true }
 }

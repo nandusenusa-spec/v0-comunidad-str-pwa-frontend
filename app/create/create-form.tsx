@@ -26,11 +26,27 @@ export function CreateActivityForm() {
   const [mode, setMode] = useState<"OPEN" | "STRUCTURED">("OPEN")
   const [isRecurring, setIsRecurring] = useState(false)
   const [selectedDays, setSelectedDays] = useState<string[]>([])
+  const [dayTimes, setDayTimes] = useState<Record<string, string>>({})
 
   const toggleDay = (day: string) => {
-    setSelectedDays((prev) =>
-      prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day]
-    )
+    setSelectedDays((prev) => {
+      if (prev.includes(day)) {
+        setDayTimes((t) => {
+          const next = { ...t }
+          delete next[day]
+          return next
+        })
+        return prev.filter((d) => d !== day)
+      }
+      // Copy time from first existing day, or default empty
+      const existingTime = Object.values(dayTimes)[0] || ""
+      setDayTimes((t) => ({ ...t, [day]: existingTime }))
+      return [...prev, day]
+    })
+  }
+
+  const updateDayTime = (day: string, time: string) => {
+    setDayTimes((t) => ({ ...t, [day]: time }))
   }
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -48,6 +64,12 @@ export function CreateActivityForm() {
     if (isRecurring) {
       if (selectedDays.length === 0) {
         setError("Selecciona al menos un dia de la semana.")
+        setIsLoading(false)
+        return
+      }
+      const missingTime = selectedDays.some((d) => !dayTimes[d])
+      if (missingTime) {
+        setError("Completa la hora para cada dia seleccionado.")
         setIsLoading(false)
         return
       }
@@ -70,6 +92,10 @@ export function CreateActivityForm() {
       : new Date(formData.get("starts_at") as string).toISOString()
 
     try {
+      const recurringSchedule = isRecurring
+        ? selectedDays.map((d) => ({ day: d, time: dayTimes[d] || "" }))
+        : []
+
       const result = await createActivity({
         title,
         mode,
@@ -79,6 +105,7 @@ export function CreateActivityForm() {
         capacity: capacity ? parseInt(capacity, 10) : undefined,
         is_recurring: isRecurring,
         recurring_days: isRecurring ? selectedDays : [],
+        recurring_schedule: recurringSchedule,
       })
 
       if (!result.success) {
@@ -192,12 +219,24 @@ export function CreateActivityForm() {
             ))}
           </div>
           {selectedDays.length > 0 && (
-            <p className="text-[11px] text-muted-foreground/70">
-              {selectedDays
-                .sort((a, b) => WEEKDAYS.findIndex(d => d.value === a) - WEEKDAYS.findIndex(d => d.value === b))
-                .map((d) => WEEKDAYS.find((w) => w.value === d)?.label)
-                .join(", ")}
-            </p>
+            <div className="flex flex-col gap-2 mt-2">
+              <Label className="text-[10px] uppercase tracking-wider text-muted-foreground/70">
+                Hora por dia
+              </Label>
+              {WEEKDAYS.filter((w) => selectedDays.includes(w.value)).map((day) => (
+                <div key={day.value} className="flex items-center gap-3">
+                  <span className="text-xs text-muted-foreground uppercase tracking-wider w-10 shrink-0">
+                    {day.label}
+                  </span>
+                  <Input
+                    type="time"
+                    value={dayTimes[day.value] || ""}
+                    onChange={(e) => updateDayTime(day.value, e.target.value)}
+                    className="h-10 bg-card border-border text-foreground flex-1"
+                  />
+                </div>
+              ))}
+            </div>
           )}
         </div>
       ) : (

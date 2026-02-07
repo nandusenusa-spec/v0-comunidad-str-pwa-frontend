@@ -21,10 +21,16 @@ interface ActivityCardProps {
 }
 
 export function ActivityCard({ activity }: ActivityCardProps) {
+  const schedule = (activity.recurring_schedule || []) as { day: string; time: string }[]
+  const timeMap = new Map(schedule.map((s) => [s.day, s.time]))
+
   const formattedDate = activity.is_recurring
     ? activity.recurring_days
         .sort((a, b) => DAY_ORDER.indexOf(a) - DAY_ORDER.indexOf(b))
-        .map((d) => SHORT_DAY_LABELS[d] || d)
+        .map((d) => {
+          const time = timeMap.get(d)
+          return time ? `${SHORT_DAY_LABELS[d] || d} ${time}` : (SHORT_DAY_LABELS[d] || d)
+        })
         .join(", ")
     : new Date(activity.starts_at).toLocaleDateString("es-AR", {
         weekday: "short",
