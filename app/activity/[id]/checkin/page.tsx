@@ -6,11 +6,11 @@ import { ArrowLeft } from "lucide-react"
 import { CheckinButton } from "./checkin-button"
 
 interface CheckinPageProps {
-  params: Promise<{ id: string }>
+  params: { id: string }
 }
 
 export default async function CheckinPage({ params }: CheckinPageProps) {
-  const { id } = await params
+  const { id } = params
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 

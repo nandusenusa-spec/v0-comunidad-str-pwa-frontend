@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Home, MapPin, User } from "lucide-react"
+import { Home, User } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 const navItems = [
