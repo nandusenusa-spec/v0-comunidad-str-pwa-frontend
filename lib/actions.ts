@@ -240,7 +240,7 @@ export async function verifiedCheckIn(
     .eq("user_id", user.id)
     .eq("activity_id", activityId)
     .eq("success", false)
-    .gte("attempted_at", fifteenMinAgo)
+    .gte("created_at", fifteenMinAgo)
 
   if ((recentAttempts ?? 0) >= 5) {
     return { success: false, error: "Demasiados intentos. Espera 15 minutos." }
@@ -466,7 +466,7 @@ export async function getActivitySecrets(activityId: string): Promise<{ checkin_
   return secret ?? null
 }
 
-// For approved members: only returns location_private, never checkin_code
+// For approved members: uses SECURITY DEFINER RPC -- never exposes checkin_code
 export async function getLocationPrivateForMember(activityId: string): Promise<string | null> {
   const supabase = await createClient()
   const {
@@ -475,25 +475,17 @@ export async function getLocationPrivateForMember(activityId: string): Promise<s
 
   if (!user) return null
 
-  // Verify approved membership (app-level check on top of RLS)
-  const { data: membership } = await supabase
-    .from("activity_memberships")
-    .select("status")
-    .eq("user_id", user.id)
-    .eq("activity_id", activityId)
-    .single()
+  // RPC handles both creator and approved-member checks server-side
+  const { data, error } = await supabase.rpc("get_activity_location_private", {
+    p_activity_id: activityId,
+  })
 
-  if (!membership || membership.status !== "approved") return null
+  if (error) {
+    console.error("[v0] getLocationPrivateForMember RPC failed:", error.message)
+    return null
+  }
 
-  // RLS allows approved members to SELECT from activity_secrets (policy 009)
-  // App code only selects location_private -- never checkin_code
-  const { data: secret } = await supabase
-    .from("activity_secrets")
-    .select("location_private")
-    .eq("activity_id", activityId)
-    .single()
-
-  return secret?.location_private ?? null
+  return data ?? null
 }
 
 export async function getMembershipStatus(activityId: string): Promise<MembershipStatus | null> {
