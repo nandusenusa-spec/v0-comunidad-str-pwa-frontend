@@ -34,7 +34,7 @@ export async function GET(
 
   const { data: activity, error } = await supabase
     .from("activities")
-    .select("*")
+    .select("id, title, spot_name, starts_at, description, is_recurring, recurring_days, recurring_schedule, created_by")
     .eq("id", id)
     .single()
 

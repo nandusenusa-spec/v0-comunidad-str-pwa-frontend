@@ -28,8 +28,6 @@ export interface Activity {
   is_recurring: boolean
   recurring_days: string[]
   recurring_schedule: RecurringSlot[]
-  latitude: number | null
-  longitude: number | null
   created_by: string
   created_at: string
 }

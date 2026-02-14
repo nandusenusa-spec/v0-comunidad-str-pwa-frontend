@@ -9,7 +9,7 @@ function generateCheckinCode(): string {
 }
 
 // Explicit column list for activities -- never includes secrets
-const ACTIVITY_COLS = "id, title, mode, spot_name, starts_at, description, capacity, is_recurring, recurring_days, recurring_schedule, latitude, longitude, created_by, created_at"
+const ACTIVITY_COLS = "id, title, mode, spot_name, starts_at, description, capacity, is_recurring, recurring_days, recurring_schedule, created_by, created_at"
 
 export async function getProfile(): Promise<Profile | null> {
   const supabase = await createClient()
@@ -475,7 +475,7 @@ export async function getLocationPrivateForMember(activityId: string): Promise<s
 
   if (!user) return null
 
-  // Verify approved membership
+  // Verify approved membership (app-level check on top of RLS)
   const { data: membership } = await supabase
     .from("activity_memberships")
     .select("status")
@@ -485,17 +485,14 @@ export async function getLocationPrivateForMember(activityId: string): Promise<s
 
   if (!membership || membership.status !== "approved") return null
 
-  // Use service-level query since RLS restricts secrets to creator only
-  // Instead, fetch via a server action that checks membership
+  // RLS allows approved members to SELECT from activity_secrets (policy 009)
+  // App code only selects location_private -- never checkin_code
   const { data: secret } = await supabase
     .from("activity_secrets")
     .select("location_private")
     .eq("activity_id", activityId)
     .single()
 
-  // RLS will block this for non-creators, so we need a different approach
-  // Since location_private needs to be visible to approved members too,
-  // we use a direct query with the service role
   return secret?.location_private ?? null
 }
 

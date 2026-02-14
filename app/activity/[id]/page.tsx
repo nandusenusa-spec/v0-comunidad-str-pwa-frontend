@@ -2,7 +2,7 @@ import { notFound } from "next/navigation"
 import Link from "next/link"
 import { Badge } from "@/components/ui/badge"
 import { ArrowLeft, Clock, MapPin, Users, Repeat, CalendarPlus, KeyRound, Lock } from "lucide-react"
-import { getActivity, getMembershipStatus, getUserCheckins, getPendingRequests, getCheckinCodeForCreator } from "@/lib/actions"
+import { getActivity, getMembershipStatus, getUserCheckins, getPendingRequests, getActivitySecrets, getLocationPrivateForMember } from "@/lib/actions"
 import { createClient } from "@/lib/supabase/server"
 import { JoinButton } from "./join-button"
 import { CheckinCodeInput } from "./checkin-code-input"
@@ -56,10 +56,15 @@ export default async function ActivityPage({ params }: ActivityPageProps) {
   const isCheckedIn = checkins.includes(id)
   const isCreator = user?.id === activity.created_by
 
-  // Fetch pending requests and checkin code only for creator
-  const [pendingRequests, checkinCode] = isCreator
-    ? await Promise.all([getPendingRequests(id), getCheckinCodeForCreator(id)])
-    : [[], null]
+  // Fetch secrets: creator gets everything, approved member gets location_private only
+  const [pendingRequests, secrets, memberLocationPrivate] = await Promise.all([
+    isCreator ? getPendingRequests(id) : Promise.resolve([]),
+    isCreator ? getActivitySecrets(id) : Promise.resolve(null),
+    !isCreator && isApproved ? getLocationPrivateForMember(id) : Promise.resolve(null),
+  ])
+
+  const checkinCode = secrets?.checkin_code ?? null
+  const locationPrivate = secrets?.location_private ?? memberLocationPrivate
 
   const formattedDate = activity.is_recurring
     ? formatRecurringDays(activity.recurring_days, activity.recurring_schedule || [])
@@ -107,21 +112,21 @@ export default async function ActivityPage({ params }: ActivityPageProps) {
           </div>
         </div>
 
-        {/* Private location -- only for approved members or creator */}
-        {activity.location_private && (isApproved || isCreator) && (
+        {/* Private location -- only rendered if fetched via getActivitySecrets or getLocationPrivateForMember */}
+        {locationPrivate && (
           <div className="flex items-start gap-3">
             <Lock className="w-4 h-4 text-accent mt-0.5 shrink-0" />
             <div>
               <p className="text-[10px] text-accent uppercase tracking-wider mb-1">
                 Ubicacion exacta
               </p>
-              <p className="text-sm text-foreground">{activity.location_private}</p>
+              <p className="text-sm text-foreground">{locationPrivate}</p>
             </div>
           </div>
         )}
 
-        {/* Hint for non-approved users when private location exists */}
-        {activity.location_private && !isApproved && !isCreator && (
+        {/* Hint for non-approved users */}
+        {!locationPrivate && !isCreator && !isApproved && (
           <div className="flex items-start gap-3">
             <Lock className="w-4 h-4 text-muted-foreground/50 mt-0.5 shrink-0" />
             <p className="text-[11px] text-muted-foreground/60 leading-relaxed">
