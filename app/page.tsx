@@ -1,10 +1,9 @@
 import { ActivitySearch } from "@/components/activity-search"
 import { ActivityCard } from "@/components/activity-card"
+import { ProfilePreview } from "@/components/profile-preview"
 import { getActivities, getPendingCountsForHost } from "@/lib/actions"
 import { createClient } from "@/lib/supabase/server"
 import Link from "next/link"
-import { Button } from "@/components/ui/button"
-import { Plus, User } from "lucide-react"
 
 export default async function HomePage() {
   const supabase = await createClient()
@@ -23,70 +22,74 @@ export default async function HomePage() {
     : {}
 
   return (
-    <div className="px-4 py-8">
-      <header className="mb-8">
-        <div className="flex items-center justify-between mb-2">
-          <p className="text-[10px] text-muted-foreground uppercase tracking-[0.3em]">
+    <div className="px-4 py-6 flex flex-col gap-8">
+      {/* HERO */}
+      <header className="flex flex-col gap-5 pt-4">
+        <div className="flex items-center justify-between">
+          <p className="text-[11px] text-muted-foreground uppercase tracking-[0.3em] font-semibold">
             ComunidadSTR
           </p>
-          {!user && (
-            <Button asChild variant="outline" size="sm" className="text-[10px] uppercase tracking-wider h-6 px-2 bg-transparent">
-              <Link href="/auth/login">Entrar</Link>
-            </Button>
-          )}
+          <Link
+            href={user ? "/create" : "/auth/login"}
+            className="text-[11px] uppercase tracking-wider font-semibold border border-primary text-primary px-5 py-2.5 rounded-lg hover:bg-primary hover:text-primary-foreground transition-colors"
+          >
+            {user ? "+ Crear actividad" : "Entrar"}
+          </Link>
         </div>
-        <h1 className="text-2xl font-medium text-foreground tracking-tight">
-          Aqui nos movemos. No scrolleamos.
-        </h1>
-        <p className="text-sm text-muted-foreground mt-2 leading-relaxed">
-          Unite a actividades reales cerca tuyo. Sin feeds. Sin scroll.
-        </p>
+
+        <div>
+          <h1 className="text-[40px] font-black text-foreground leading-[0.95] tracking-[-0.03em] text-balance">
+            {'ORGANIZA.'}
+            <br />
+            {'ASISTE.'}
+            <br />
+            {'CUMPLE.'}
+          </h1>
+          <p className="text-sm text-muted-foreground mt-4 leading-relaxed">
+            Sin feeds. <span className="text-foreground font-semibold">Sin likes.</span> Accion real.
+          </p>
+        </div>
       </header>
 
-      {user && (
-        <div className="flex gap-3 mb-8">
-          <Button asChild className="flex-1 h-11 text-xs uppercase tracking-wider">
-            <Link href="/create">
-              <Plus className="w-4 h-4 mr-2" />
-              Crear actividad
-            </Link>
-          </Button>
-          <Button asChild variant="outline" className="h-11 px-4 bg-transparent">
-            <Link href="/profile">
-              <User className="w-4 h-4" />
-            </Link>
-          </Button>
-        </div>
-      )}
-
-      {user && myActivities.length > 0 && (
-        <section className="mb-8">
-          <div className="flex items-center gap-2 mb-4">
-            <div className="w-1.5 h-1.5 bg-foreground rounded-full" />
-            <h2 className="text-xs text-muted-foreground uppercase tracking-[0.2em]">
-              Mis actividades
+      {/* PANEL DE ACTIVIDADES */}
+      <section className="flex flex-col gap-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="w-2 h-2 bg-primary rounded-full" />
+            <h2 className="text-[11px] text-muted-foreground uppercase tracking-[0.2em] font-semibold">
+              Panel de actividades
             </h2>
-            <span className="text-[10px] text-muted-foreground/50 ml-auto">
-              {myActivities.length}
-            </span>
           </div>
+          <span className="text-[11px] text-primary font-mono font-bold">
+            80% STR
+          </span>
+        </div>
+
+        {user && myActivities.length > 0 && (
           <div className="flex flex-col gap-3">
+            <p className="text-[10px] text-muted-foreground uppercase tracking-widest">
+              Mis actividades ({myActivities.length})
+            </p>
             {myActivities.map((activity) => (
               <ActivityCard key={activity.id} activity={activity} isOwn pendingCount={pendingCounts[activity.id] || 0} />
             ))}
           </div>
-        </section>
-      )}
-
-      <section>
-        <div className="flex items-center gap-2 mb-4">
-          <div className="w-1.5 h-1.5 bg-accent rounded-full" />
-          <h2 className="text-xs text-muted-foreground uppercase tracking-[0.2em]">
-            Actividades cerca tuyo
-          </h2>
-        </div>
+        )}
 
         <ActivitySearch activities={otherActivities} hasUser={!!user} />
+      </section>
+
+      {/* PROFILE PREVIEW */}
+      <section className="flex flex-col gap-3">
+        <div className="flex items-center gap-2">
+          <div className="w-2 h-2 bg-primary rounded-full" />
+          <h2 className="text-[11px] text-muted-foreground uppercase tracking-[0.2em] font-semibold">
+            Perfil organizador
+          </h2>
+        </div>
+        <div className="bg-[rgba(255,255,255,0.04)] border border-[rgba(255,255,255,0.1)] p-4 rounded-lg">
+          <ProfilePreview />
+        </div>
       </section>
     </div>
   )
