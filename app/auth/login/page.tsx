@@ -1,6 +1,6 @@
 "use client"
 
-import React, { Suspense, useState, useRef } from "react"
+import React, { Suspense, useState, useRef, useEffect, useCallback } from "react"
 import { createClient } from "@/lib/supabase/client"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -19,11 +19,20 @@ function LoginForm() {
   const [otp, setOtp] = useState("")
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
+  const [cooldown, setCooldown] = useState(0)
   const formRef = useRef<HTMLFormElement>(null)
 
+  // Cooldown countdown
+  useEffect(() => {
+    if (cooldown <= 0) return
+    const t = setTimeout(() => setCooldown((c) => c - 1), 1000)
+    return () => clearTimeout(t)
+  }, [cooldown])
+
   // Step 1: send OTP to email
-  const handleSendCode = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const handleSendCode = useCallback(async (e?: React.FormEvent) => {
+    e?.preventDefault()
+    if (cooldown > 0) return
     const supabase = createClient()
     setIsLoading(true)
     setError(null)
@@ -36,18 +45,20 @@ function LoginForm() {
         },
       })
       if (error) throw error
+      setCooldown(60)
       setStep("code")
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Error desconocido"
       if (msg.toLowerCase().includes("rate limit") || msg.toLowerCase().includes("sending")) {
-        setError("Demasiados intentos. Espera unos minutos.")
+        setCooldown(60)
+        setError("Espera 60 segundos antes de pedir otro codigo.")
       } else {
         setError(msg)
       }
     } finally {
       setIsLoading(false)
     }
-  }
+  }, [email, cooldown])
 
   // Step 2: verify OTP code
   const handleVerifyCode = async (e: React.FormEvent) => {
@@ -141,11 +152,11 @@ function LoginForm() {
 
             <button
               type="button"
-              onClick={handleSendCode}
-              disabled={isLoading}
+              onClick={() => handleSendCode()}
+              disabled={isLoading || cooldown > 0}
               className="text-xs text-muted-foreground uppercase tracking-wider hover:text-foreground transition-colors disabled:opacity-50"
             >
-              Reenviar codigo
+              {cooldown > 0 ? `Reenviar en ${cooldown}s` : "Reenviar codigo"}
             </button>
           </form>
         </div>
@@ -200,9 +211,9 @@ function LoginForm() {
         <Button
           type="submit"
           className="w-full h-12 text-xs uppercase tracking-[0.2em] font-medium mt-1"
-          disabled={isLoading}
+          disabled={isLoading || cooldown > 0}
         >
-          {isLoading ? "Enviando codigo..." : "Enviar codigo"}
+          {isLoading ? "Enviando codigo..." : cooldown > 0 ? `Espera ${cooldown}s` : "Enviar codigo"}
         </Button>
       </form>
     </div>
