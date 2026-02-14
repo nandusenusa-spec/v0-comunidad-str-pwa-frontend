@@ -16,7 +16,7 @@ export default async function AuthErrorPage({
         className="inline-flex items-center gap-2 text-xs text-muted-foreground uppercase tracking-wider mb-8 hover:text-foreground transition-colors"
       >
         <ArrowLeft className="w-4 h-4" />
-        Back
+        Volver
       </Link>
 
       <div className="flex flex-col items-center justify-center py-12">
@@ -25,15 +25,15 @@ export default async function AuthErrorPage({
         </div>
 
         <h1 className="text-xl font-medium text-foreground tracking-tight mb-4 text-center">
-          Something went wrong
+          Algo salio mal
         </h1>
 
         <p className="text-sm text-muted-foreground text-center max-w-xs leading-relaxed mb-8">
-          {params?.error ? `Error: ${params.error}` : "An unspecified error occurred."}
+          {params?.error ? `Error: ${params.error}` : "Ocurrio un error inesperado."}
         </p>
 
         <Button asChild className="text-xs uppercase tracking-[0.2em]">
-          <Link href="/auth/login">Try again</Link>
+          <Link href="/auth/login">Volver a intentar</Link>
         </Button>
       </div>
     </div>

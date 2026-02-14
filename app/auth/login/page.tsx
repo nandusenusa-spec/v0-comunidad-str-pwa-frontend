@@ -7,79 +7,43 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import Link from "next/link"
 import { useState } from "react"
-import { useSearchParams } from "next/navigation"
-import { ArrowLeft, Mail } from "lucide-react"
+import { useSearchParams, useRouter } from "next/navigation"
+import { ArrowLeft } from "lucide-react"
 
 function LoginForm() {
   const searchParams = useSearchParams()
+  const router = useRouter()
   const next = searchParams.get("next") || "/"
   const [email, setEmail] = useState("")
+  const [password, setPassword] = useState("")
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
-  const [isSent, setIsSent] = useState(false)
 
-  const handleMagicLink = async (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
     const supabase = createClient()
     setIsLoading(true)
     setError(null)
 
     try {
-      const callbackUrl = `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`
-
-      const { error } = await supabase.auth.signInWithOtp({
+      const { error } = await supabase.auth.signInWithPassword({
         email,
-        options: {
-          emailRedirectTo: callbackUrl,
-        },
+        password,
       })
       if (error) throw error
-      setIsSent(true)
+      router.push(next)
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Error desconocido"
-      if (msg.toLowerCase().includes("rate limit") || msg.toLowerCase().includes("sending confirmation")) {
-        setError("Demasiados intentos. Espera unos minutos antes de volver a intentar.")
-      } else if (msg.toLowerCase().includes("invalid") || msg.toLowerCase().includes("not allowed")) {
-        setError("Email invalido. Revisa que este bien escrito.")
+      if (msg.toLowerCase().includes("invalid login credentials")) {
+        setError("Email o contrasena incorrectos.")
+      } else if (msg.toLowerCase().includes("email not confirmed")) {
+        setError("Tu email aun no fue confirmado. Revisa tu bandeja de entrada.")
       } else {
         setError(msg)
       }
     } finally {
       setIsLoading(false)
     }
-  }
-
-  if (isSent) {
-    return (
-      <div className="px-4 py-8 min-h-[calc(100vh-5rem)]">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2 text-xs text-muted-foreground uppercase tracking-wider mb-8 hover:text-foreground transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Volver
-        </Link>
-
-        <div className="flex flex-col items-center justify-center py-16">
-          <div className="w-12 h-12 bg-accent/20 rounded-full flex items-center justify-center mb-6">
-            <Mail className="w-6 h-6 text-accent" />
-          </div>
-          <h1 className="text-xl font-medium text-foreground tracking-tight mb-3">
-            Revisa tu email
-          </h1>
-          <p className="text-sm text-muted-foreground text-center max-w-[280px] leading-relaxed">
-            Enviamos un enlace a <span className="text-foreground">{email}</span>. Haz clic para iniciar sesion.
-          </p>
-          <Button
-            variant="outline"
-            className="mt-8 text-xs uppercase tracking-wider bg-transparent"
-            onClick={() => setIsSent(false)}
-          >
-            Probar otro email
-          </Button>
-        </div>
-      </div>
-    )
   }
 
   return (
@@ -101,7 +65,7 @@ function LoginForm() {
         </h1>
       </header>
 
-      <form onSubmit={handleMagicLink} className="flex flex-col gap-6">
+      <form onSubmit={handleLogin} className="flex flex-col gap-5">
         <div className="flex flex-col gap-2">
           <Label htmlFor="email" className="text-xs uppercase tracking-wider text-muted-foreground">
             Email
@@ -111,30 +75,56 @@ function LoginForm() {
             type="email"
             placeholder="tu@email.com"
             required
+            autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="h-12 bg-card border-border text-foreground placeholder:text-muted-foreground"
+            className="h-12 bg-[rgba(255,255,255,0.06)] border-[rgba(255,255,255,0.12)] text-foreground placeholder:text-muted-foreground rounded-lg"
           />
         </div>
 
-        <p className="text-xs text-muted-foreground leading-relaxed">
-          Te enviaremos un enlace para iniciar sesion. Sin contrasena.
-        </p>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="password" className="text-xs uppercase tracking-wider text-muted-foreground">
+            Contrasena
+          </Label>
+          <Input
+            id="password"
+            type="password"
+            placeholder="Tu contrasena"
+            required
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="h-12 bg-[rgba(255,255,255,0.06)] border-[rgba(255,255,255,0.12)] text-foreground placeholder:text-muted-foreground rounded-lg"
+          />
+        </div>
 
         {error && (
-          <p className="text-xs text-destructive uppercase tracking-wider">{error}</p>
+          <p className="text-xs text-destructive">{error}</p>
         )}
 
         <Button
           type="submit"
-          className="w-full h-12 text-xs uppercase tracking-[0.2em] font-medium mt-2"
+          className="w-full h-12 text-xs uppercase tracking-[0.2em] font-medium mt-1"
           disabled={isLoading}
         >
-          {isLoading ? "Enviando..." : "Enviar enlace"}
+          {isLoading ? "Entrando..." : "Entrar"}
         </Button>
+
+        <div className="flex flex-col gap-3 pt-2">
+          <Link
+            href="/auth/signup"
+            className="text-xs text-primary uppercase tracking-wider font-semibold text-center hover:underline"
+          >
+            Crear cuenta
+          </Link>
+          <Link
+            href="/auth/forgot"
+            className="text-xs text-muted-foreground uppercase tracking-wider text-center hover:text-foreground transition-colors"
+          >
+            Olvidaste tu contrasena?
+          </Link>
+        </div>
       </form>
-
-
     </div>
   )
 }
