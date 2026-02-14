@@ -33,7 +33,7 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#2B2FD6',
+  themeColor: '#0A1628',
   width: 'device-width',
   initialScale: 1,
   maximumScale: 1,
@@ -47,7 +47,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${inter.variable} ${jetbrainsMono.variable} font-sans antialiased text-foreground min-h-screen pb-20 relative z-[1]`}>
+      <body className={`${inter.variable} ${jetbrainsMono.variable} font-sans antialiased text-foreground min-h-screen pb-20`}>
         <main className="max-w-md mx-auto">
           {children}
         </main>

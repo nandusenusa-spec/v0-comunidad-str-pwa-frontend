@@ -1,6 +1,5 @@
 import { notFound } from "next/navigation"
 import Link from "next/link"
-import { Badge } from "@/components/ui/badge"
 import { ArrowLeft, Clock, MapPin, Users, Repeat, CalendarPlus, KeyRound, Lock } from "lucide-react"
 import { getActivity, getMembershipStatus, getUserCheckins, getPendingRequests, getActivitySecrets, getLocationPrivateForMember } from "@/lib/actions"
 import { createClient } from "@/lib/supabase/server"
@@ -34,6 +33,12 @@ function formatRecurringDays(days: string[], schedule: RecurringSlot[]): string 
   return labels.slice(0, -1).join(", ") + " y " + labels[labels.length - 1]
 }
 
+const MODE_PILL: Record<string, string> = {
+  OPEN: "bg-primary/15 text-primary",
+  STRUCTURED: "bg-[#4CC9F0]/15 text-[#4CC9F0]",
+  COMPETITIVE: "bg-[#FFBE0B]/15 text-[#FFBE0B]",
+}
+
 interface ActivityPageProps {
   params: Promise<{ id: string }>
 }
@@ -57,7 +62,6 @@ export default async function ActivityPage({ params }: ActivityPageProps) {
   const isCheckedIn = checkins.includes(id)
   const isCreator = user?.id === activity.created_by
 
-  // Fetch secrets: creator gets everything, approved member gets location_private only
   const [pendingRequests, secrets, memberLocationPrivate] = await Promise.all([
     isCreator ? getPendingRequests(id) : Promise.resolve([]),
     isCreator ? getActivitySecrets(id) : Promise.resolve(null),
@@ -77,103 +81,113 @@ export default async function ActivityPage({ params }: ActivityPageProps) {
         minute: "2-digit",
       })
 
+  const pillStyle = MODE_PILL[activity.mode] || MODE_PILL.OPEN
+
   return (
-    <div className="px-4 py-8">
-      <Link
-        href="/"
-        className="inline-flex items-center gap-2 text-xs text-muted-foreground uppercase tracking-wider mb-8 hover:text-foreground transition-colors"
-      >
-        <ArrowLeft className="w-4 h-4" />
-        Volver
-      </Link>
-
-      <header className="mb-8">
-        <div className="flex items-start justify-between gap-3 mb-4">
-          <h1 className="text-xl font-medium text-foreground uppercase tracking-wide">
-            {activity.title}
-          </h1>
-          <Badge
-            variant={activity.mode === "OPEN" ? "default" : "secondary"}
-            className="text-[10px] uppercase tracking-widest shrink-0"
-          >
-            {activity.mode}
-          </Badge>
-        </div>
-      </header>
-
-      <div className="flex flex-col gap-6 mb-10">
-        {/* Public location -- always visible */}
-        <div className="flex items-start gap-3">
-          <MapPin className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
-          <div>
-            <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">
-              Lugar
-            </p>
-            <p className="text-sm text-foreground">{activity.spot_name}</p>
-          </div>
-        </div>
-
-        {/* Private location -- only rendered if fetched via getActivitySecrets or getLocationPrivateForMember */}
-        {locationPrivate && (
-          <div className="flex items-start gap-3">
-            <Lock className="w-4 h-4 text-accent mt-0.5 shrink-0" />
-            <div>
-              <p className="text-[10px] text-accent uppercase tracking-wider mb-1">
-                Ubicacion exacta
-              </p>
-              <p className="text-sm text-foreground">{locationPrivate}</p>
-            </div>
-          </div>
-        )}
-
-        {/* Hint for non-approved users */}
-        {!locationPrivate && !isCreator && !isApproved && (
-          <div className="flex items-start gap-3">
-            <Lock className="w-4 h-4 text-muted-foreground/50 mt-0.5 shrink-0" />
-            <p className="text-[11px] text-muted-foreground/60 leading-relaxed">
-              La ubicacion exacta se comparte al ser aprobado.
-            </p>
-          </div>
-        )}
-
-        <div className="flex items-start gap-3">
-          {activity.is_recurring ? (
-            <Repeat className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
-          ) : (
-            <Clock className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
-          )}
-          <div>
-            <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">
-              {activity.is_recurring ? "Recurrente" : "Fecha"}
-            </p>
-            <p className="text-sm text-foreground">{formattedDate}</p>
-          </div>
-        </div>
-
-        {activity.capacity && (
-          <div className="flex items-start gap-3">
-            <Users className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
-            <div>
-              <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">
-                Capacidad
-              </p>
-              <p className="text-sm text-foreground">{activity.capacity} lugares</p>
-            </div>
-          </div>
-        )}
-
-        {activity.description && (
-          <div className="border-t border-border pt-6">
-            <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-2">
-              Descripcion
-            </p>
-            <p className="text-sm text-foreground leading-relaxed">
-              {activity.description}
-            </p>
-          </div>
-        )}
+    <div className="px-4 py-6">
+      {/* Top nav */}
+      <div className="flex items-center justify-between mb-6">
+        <Link href="/" className="text-muted-foreground hover:text-foreground transition-colors">
+          <ArrowLeft className="w-5 h-5" />
+        </Link>
+        <span className="text-sm font-medium text-foreground">ComunidadSTR</span>
+        <ShareButton activityId={id} title={activity.title} />
       </div>
 
+      {/* Title + meta */}
+      <h1 className="text-xl font-semibold text-foreground leading-tight mb-3">
+        {activity.title}
+      </h1>
+
+      <div className="flex items-center gap-2 mb-5">
+        <span className={`text-[10px] font-semibold uppercase tracking-widest px-2.5 py-1 rounded-md ${pillStyle}`}>
+          {activity.mode}
+        </span>
+        <span className="text-sm text-muted-foreground">{formattedDate}</span>
+      </div>
+
+      {/* Location */}
+      <div className="bg-card border border-border rounded-xl p-4 mb-4 flex items-start gap-3">
+        <MapPin className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
+        <div>
+          <p className="text-sm text-foreground font-medium">{activity.spot_name}</p>
+          {locationPrivate && (
+            <p className="text-xs text-primary mt-1">{locationPrivate}</p>
+          )}
+          {!locationPrivate && !isCreator && !isApproved && (
+            <p className="text-xs text-muted-foreground/60 mt-1">
+              Ubicacion exacta visible al ser aprobado.
+            </p>
+          )}
+        </div>
+      </div>
+
+      {/* Reliability card -- matching mockup */}
+      <div className="bg-card border border-border rounded-xl p-4 mb-4 flex flex-col gap-3">
+        <div className="flex flex-col gap-2 text-sm">
+          <div className="flex justify-between">
+            <span className="text-muted-foreground">Organizador</span>
+            <span className="text-foreground font-medium">Fernando S.</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-muted-foreground">Promedio asistencia</span>
+            <span className="text-foreground font-medium">88%</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-muted-foreground">Cancelaciones tardias</span>
+            <span className="text-foreground font-medium">3%</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Deposit info */}
+      <div className="bg-card border border-border rounded-xl p-4 mb-4">
+        <div className="flex justify-between items-center text-sm mb-1">
+          <span className="text-muted-foreground">Deposito reembolsable</span>
+          <span className="text-primary font-semibold">$7</span>
+        </div>
+        <p className="text-[11px] text-muted-foreground/60">Se devuelve automaticamente tras check-in.</p>
+      </div>
+
+      {/* Capacity */}
+      {activity.capacity && (
+        <div className="mb-5">
+          <div className="flex justify-between text-sm mb-2">
+            <span className="text-foreground font-medium">Confirmados</span>
+            <span className="text-foreground font-medium">
+              {'6 / '}{activity.capacity}
+            </span>
+          </div>
+          <div className="h-1.5 bg-border rounded-full overflow-hidden">
+            <div className="h-full bg-primary rounded-full" style={{ width: `${(6 / activity.capacity) * 100}%` }} />
+          </div>
+        </div>
+      )}
+
+      {/* Description */}
+      {activity.description && (
+        <div className="mb-6">
+          <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium mb-2">Descripcion</p>
+          <p className="text-sm text-foreground leading-relaxed">{activity.description}</p>
+        </div>
+      )}
+
+      {/* Date details */}
+      <div className="flex items-start gap-3 mb-6">
+        {activity.is_recurring ? (
+          <Repeat className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
+        ) : (
+          <Clock className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
+        )}
+        <div>
+          <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">
+            {activity.is_recurring ? "Recurrente" : "Fecha"}
+          </p>
+          <p className="text-sm text-foreground">{formattedDate}</p>
+        </div>
+      </div>
+
+      {/* Actions */}
       <div className="flex flex-col gap-3">
         <JoinButton
           activityId={id}
@@ -182,27 +196,20 @@ export default async function ActivityPage({ params }: ActivityPageProps) {
           isAuthenticated={!!user}
         />
 
-        {/* Creator: show pending requests */}
         {isCreator && pendingRequests.length > 0 && (
           <PendingRequests activityId={id} requests={pendingRequests} />
         )}
 
-        {/* Creator: show host check-in code (fetched from activity_secrets) */}
         {isCreator && checkinCode && (
-          <div className="flex items-center gap-3 border border-border p-4">
+          <div className="bg-card border border-border rounded-xl p-4 flex items-center gap-3">
             <KeyRound className="w-4 h-4 text-muted-foreground shrink-0" />
             <div className="flex-1">
-              <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">
-                Tu codigo de check-in
-              </p>
-              <p className="text-2xl font-mono tracking-[0.4em] text-foreground">
-                {checkinCode}
-              </p>
+              <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">Tu codigo de check-in</p>
+              <p className="text-2xl font-mono tracking-[0.4em] text-foreground">{checkinCode}</p>
             </div>
           </div>
         )}
 
-        {/* Creator: AI flyer generator */}
         {isCreator && (
           <FlyerGenerator
             title={activity.title}
@@ -212,25 +219,20 @@ export default async function ActivityPage({ params }: ActivityPageProps) {
           />
         )}
 
-        {/* Non-creator approved member: inline check-in code input */}
         {!isCreator && isApproved && !isCheckedIn && (
           <CheckinCodeInput activityId={id} />
         )}
 
-        {/* Calendar link -- only for approved members */}
         {isApproved && (
           <a
             href={`/activity/${id}/calendar.ics`}
             download
-            className="w-full h-10 flex items-center justify-center gap-2 border border-border text-muted-foreground hover:text-foreground hover:border-foreground/30 transition-colors text-[10px] uppercase tracking-[0.2em]"
+            className="w-full h-11 flex items-center justify-center gap-2 border border-border text-muted-foreground hover:text-foreground hover:border-muted-foreground/30 transition-colors text-xs rounded-xl"
           >
-            <CalendarPlus className="w-3.5 h-3.5" />
+            <CalendarPlus className="w-4 h-4" />
             Agregar al calendario
           </a>
         )}
-
-        {/* Share -- visible to everyone */}
-        <ShareButton activityId={id} title={activity.title} />
       </div>
     </div>
   )

@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { MapPin, Clock } from "lucide-react"
 import type { Activity } from "@/lib/types"
 import { getEventState, type EventState } from "@/lib/event-time"
 
@@ -14,16 +15,10 @@ const SHORT_DAY_LABELS: Record<string, string> = {
 
 const DAY_ORDER = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
 
-const MODE_COLORS: Record<string, string> = {
-  OPEN: "border-l-[#C6FF00]",
-  STRUCTURED: "border-l-[#4CC9F0]",
-  COMPETITIVE: "border-l-[#FFBE0B]",
-}
-
-const MODE_PILL_COLORS: Record<string, string> = {
-  OPEN: "bg-[#C6FF00] text-[#0D0D1A]",
-  STRUCTURED: "bg-[#4CC9F0] text-[#0D0D1A]",
-  COMPETITIVE: "bg-[#FFBE0B] text-[#0D0D1A]",
+const MODE_PILL: Record<string, string> = {
+  OPEN: "bg-primary/15 text-primary",
+  STRUCTURED: "bg-[#4CC9F0]/15 text-[#4CC9F0]",
+  COMPETITIVE: "bg-[#FFBE0B]/15 text-[#FFBE0B]",
 }
 
 interface ActivityCardProps {
@@ -47,91 +42,73 @@ export function ActivityCard({ activity, isOwn, isBoosted, pendingCount = 0 }: A
         .join(", ")
     : new Date(activity.starts_at).toLocaleDateString("es-AR", {
         weekday: "short",
-        month: "short",
         day: "numeric",
+        month: "short",
         hour: "numeric",
         minute: "2-digit",
       })
 
-  const modeColor = MODE_COLORS[activity.mode] || MODE_COLORS.OPEN
-  const pillColor = MODE_PILL_COLORS[activity.mode] || MODE_PILL_COLORS.OPEN
-
+  const pillStyle = MODE_PILL[activity.mode] || MODE_PILL.OPEN
   const eventState: EventState = activity.is_recurring ? "UPCOMING" : getEventState(activity.starts_at)
 
   return (
-    <div className={`bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.15)] border-l-4 ${modeColor} p-4 flex flex-col gap-3 rounded-lg`}>
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex flex-col gap-1">
-          <div className="flex items-center gap-2">
-            <span className={`inline-block text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded ${pillColor}`}>
-              {activity.mode}
-            </span>
-            {isBoosted && (
-              <span className="inline-block text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded border border-[rgba(255,255,255,0.15)] text-[#C6FF00]">
-                Boost
-              </span>
-            )}
-            {eventState === "LIVE" && (
-              <span className="inline-block text-[11px] uppercase tracking-[0.18em] px-2 py-0.5 rounded border border-[rgba(255,255,255,0.15)] bg-[rgba(255,255,255,0.05)] text-[#C6FF00]">
-                En curso
-              </span>
-            )}
-            {eventState === "GRACE" && (
-              <span className="inline-block text-[11px] uppercase tracking-[0.18em] px-2 py-0.5 rounded border border-[rgba(255,255,255,0.15)] bg-[rgba(255,255,255,0.05)] text-[rgba(255,255,255,0.6)]">
-                Finalizado
-              </span>
-            )}
-          </div>
-          <h3 className="text-lg font-bold text-foreground uppercase tracking-wide leading-tight">
-            {activity.title}
-          </h3>
-        </div>
-        <Link
-          href={`/activity/${activity.id}`}
-          className="text-[11px] uppercase tracking-wider font-semibold border border-[rgba(255,255,255,0.25)] text-foreground px-4 py-1.5 rounded hover:border-primary hover:text-primary transition-colors shrink-0 mt-1"
-        >
-          Ver
-        </Link>
+    <Link
+      href={`/activity/${activity.id}`}
+      className="block bg-card border border-border rounded-xl p-5 hover:border-muted-foreground/30 transition-colors"
+    >
+      <div className="flex items-center gap-2 mb-3">
+        <span className={`text-[10px] font-semibold uppercase tracking-widest px-2.5 py-1 rounded-md ${pillStyle}`}>
+          {activity.mode}
+        </span>
+        {isBoosted && (
+          <span className="text-[10px] font-semibold uppercase tracking-widest px-2.5 py-1 rounded-md bg-primary/10 text-primary border border-primary/20">
+            Boost
+          </span>
+        )}
+        {eventState === "LIVE" && (
+          <span className="text-[10px] font-semibold uppercase tracking-widest px-2.5 py-1 rounded-md bg-primary/15 text-primary">
+            En curso
+          </span>
+        )}
+        {eventState === "GRACE" && (
+          <span className="text-[10px] font-semibold uppercase tracking-widest px-2.5 py-1 rounded-md bg-muted text-muted-foreground">
+            Finalizado
+          </span>
+        )}
       </div>
 
-      <div className="flex flex-col gap-1.5">
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <span className="text-[11px]">{'○'}</span>
+      <h3 className="text-base font-semibold text-foreground leading-tight mb-3">
+        {activity.title}
+      </h3>
+
+      <div className="flex flex-col gap-1.5 mb-3">
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <MapPin className="w-3.5 h-3.5 shrink-0" />
           <span>{activity.spot_name}</span>
         </div>
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <span className="text-[11px]">{'◷'}</span>
-          <span className="uppercase tracking-wider text-[11px]">
-            {activity.is_recurring ? formattedDate : formattedDate}
-          </span>
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Clock className="w-3.5 h-3.5 shrink-0" />
+          <span>{formattedDate}</span>
         </div>
       </div>
 
       {isOwn && pendingCount > 0 && (
-        <div className="flex items-center gap-2 text-xs text-primary">
+        <div className="flex items-center gap-2 text-xs text-primary mb-3">
           <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-primary text-primary-foreground text-[10px] font-bold">
             {pendingCount}
           </span>
-          <span className="uppercase tracking-wider text-[10px] font-semibold">
+          <span className="font-medium">
             {pendingCount === 1 ? "Solicitud pendiente" : "Solicitudes pendientes"}
           </span>
         </div>
       )}
 
-      <div className="flex items-center gap-2 pt-1 border-t border-[rgba(255,255,255,0.08)]">
-        <div className="w-6 h-6 rounded-full bg-[rgba(255,255,255,0.1)] flex items-center justify-center text-[10px] font-bold text-foreground">
-          F
+      {activity.capacity && (
+        <div className="flex items-center justify-between pt-3 border-t border-border">
+          <span className="text-xs text-muted-foreground">Cupo</span>
+          <span className="text-xs text-foreground font-medium">{activity.capacity} lugares</span>
         </div>
-        <div>
-          <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Organizador verificado</p>
-          <p className="text-xs text-foreground font-medium">Fernando S.</p>
-        </div>
-        {activity.capacity && (
-          <span className="ml-auto text-[11px] text-primary font-mono font-bold">
-            {'•'} {activity.capacity}
-          </span>
-        )}
-      </div>
-    </div>
+      )}
+    </Link>
   )
 }

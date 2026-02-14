@@ -111,7 +111,7 @@ function LoginForm() {
         </button>
 
         <div className="flex flex-col items-center py-8">
-          <div className="w-12 h-12 bg-primary/20 rounded-full flex items-center justify-center mb-6">
+          <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mb-6">
             <Mail className="w-6 h-6 text-primary" />
           </div>
           <h1 className="text-xl font-medium text-foreground tracking-tight mb-2">
@@ -129,12 +129,12 @@ function LoginForm() {
               disabled={isLoading}
             >
               <InputOTPGroup>
-                <InputOTPSlot index={0} className="w-12 h-14 text-lg bg-[rgba(255,255,255,0.06)] border-[rgba(255,255,255,0.2)] text-foreground" />
-                <InputOTPSlot index={1} className="w-12 h-14 text-lg bg-[rgba(255,255,255,0.06)] border-[rgba(255,255,255,0.2)] text-foreground" />
-                <InputOTPSlot index={2} className="w-12 h-14 text-lg bg-[rgba(255,255,255,0.06)] border-[rgba(255,255,255,0.2)] text-foreground" />
-                <InputOTPSlot index={3} className="w-12 h-14 text-lg bg-[rgba(255,255,255,0.06)] border-[rgba(255,255,255,0.2)] text-foreground" />
-                <InputOTPSlot index={4} className="w-12 h-14 text-lg bg-[rgba(255,255,255,0.06)] border-[rgba(255,255,255,0.2)] text-foreground" />
-                <InputOTPSlot index={5} className="w-12 h-14 text-lg bg-[rgba(255,255,255,0.06)] border-[rgba(255,255,255,0.2)] text-foreground" />
+                <InputOTPSlot index={0} className="w-12 h-14 text-lg bg-card border-border text-foreground" />
+                <InputOTPSlot index={1} className="w-12 h-14 text-lg bg-card border-border text-foreground" />
+                <InputOTPSlot index={2} className="w-12 h-14 text-lg bg-card border-border text-foreground" />
+                <InputOTPSlot index={3} className="w-12 h-14 text-lg bg-card border-border text-foreground" />
+                <InputOTPSlot index={4} className="w-12 h-14 text-lg bg-card border-border text-foreground" />
+                <InputOTPSlot index={5} className="w-12 h-14 text-lg bg-card border-border text-foreground" />
               </InputOTPGroup>
             </InputOTP>
 
@@ -200,7 +200,7 @@ function LoginForm() {
             autoComplete="email"
             value={email}
             onChange={(e) => { setEmail(e.target.value); setError(null) }}
-            className="h-12 bg-[rgba(255,255,255,0.06)] border-[rgba(255,255,255,0.12)] text-foreground placeholder:text-muted-foreground rounded-lg"
+            className="h-12 bg-card border-border text-foreground placeholder:text-muted-foreground rounded-xl"
           />
         </div>
 
