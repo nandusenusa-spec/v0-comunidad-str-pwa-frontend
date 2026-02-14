@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/server"
 import { revalidatePath } from "next/cache"
 import type { Activity, ActivityWithCheckin, ActivityWithMembership, MembershipStatus, Profile, RecurringSlot } from "./types"
+import { isEventVisible } from "./event-time"
 
 function generateCheckinCode(): string {
   return String(Math.floor(100000 + Math.random() * 900000))
@@ -40,7 +41,8 @@ export async function getActivities(): Promise<Activity[]> {
     return []
   }
 
-  return data || []
+  // Filter out archived non-recurring events (80 min after start)
+  return (data || []).filter((a) => a.is_recurring || isEventVisible(a.starts_at))
 }
 
 export async function getActivity(id: string): Promise<Activity | null> {

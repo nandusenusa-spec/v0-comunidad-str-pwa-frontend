@@ -1,5 +1,6 @@
 import Link from "next/link"
 import type { Activity } from "@/lib/types"
+import { getEventState, type EventState } from "@/lib/event-time"
 
 const SHORT_DAY_LABELS: Record<string, string> = {
   monday: "Lun",
@@ -54,13 +55,27 @@ export function ActivityCard({ activity, isOwn, pendingCount = 0 }: ActivityCard
   const modeColor = MODE_COLORS[activity.mode] || MODE_COLORS.OPEN
   const pillColor = MODE_PILL_COLORS[activity.mode] || MODE_PILL_COLORS.OPEN
 
+  const eventState: EventState = activity.is_recurring ? "UPCOMING" : getEventState(activity.starts_at)
+
   return (
     <div className={`bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.15)] border-l-4 ${modeColor} p-4 flex flex-col gap-3 rounded-lg`}>
       <div className="flex items-start justify-between gap-2">
         <div className="flex flex-col gap-1">
-          <span className={`inline-block self-start text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded ${pillColor}`}>
-            {activity.mode}
-          </span>
+          <div className="flex items-center gap-2">
+            <span className={`inline-block text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded ${pillColor}`}>
+              {activity.mode}
+            </span>
+            {eventState === "LIVE" && (
+              <span className="inline-block text-[11px] uppercase tracking-[0.18em] px-2 py-0.5 rounded border border-[rgba(255,255,255,0.15)] bg-[rgba(255,255,255,0.05)] text-[#C6FF00]">
+                En curso
+              </span>
+            )}
+            {eventState === "GRACE" && (
+              <span className="inline-block text-[11px] uppercase tracking-[0.18em] px-2 py-0.5 rounded border border-[rgba(255,255,255,0.15)] bg-[rgba(255,255,255,0.05)] text-[rgba(255,255,255,0.6)]">
+                Finalizado
+              </span>
+            )}
+          </div>
           <h3 className="text-lg font-bold text-foreground uppercase tracking-wide leading-tight">
             {activity.title}
           </h3>
