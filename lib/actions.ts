@@ -220,55 +220,63 @@ export async function verifiedCheckIn(
     return { success: false, error: "No autenticado" }
   }
 
-  // Verify user is an approved member
-  const { data: membership } = await supabase
-    .from("activity_memberships")
-    .select("status")
-    .eq("user_id", user.id)
-    .eq("activity_id", activityId)
+  // Check if creator (auto-approved, skip membership check)
+  const { data: activity } = await supabase
+    .from("activities")
+    .select("created_by")
+    .eq("id", activityId)
     .single()
 
-  if (!membership || membership.status !== "approved") {
-    return { success: false, error: "Debes ser miembro aprobado para hacer check-in" }
+  const isCreator = activity?.created_by === user.id
+
+  if (!isCreator) {
+    // Verify user is an approved member
+    const { data: membership } = await supabase
+      .from("activity_memberships")
+      .select("status")
+      .eq("user_id", user.id)
+      .eq("activity_id", activityId)
+      .single()
+
+    if (!membership || membership.status !== "approved") {
+      return { success: false, error: "Debes ser miembro aprobado para hacer check-in" }
+    }
   }
 
-  // Rate limit: check recent failed attempts (max 5 in last 15 min)
-  const fifteenMinAgo = new Date(Date.now() - 15 * 60 * 1000).toISOString()
+  // Rate limit: max 5 failed attempts in last 10 min
+  const tenMinAgo = new Date(Date.now() - 10 * 60 * 1000).toISOString()
   const { count: recentAttempts } = await supabase
     .from("checkin_attempts")
     .select("*", { count: "exact", head: true })
     .eq("user_id", user.id)
     .eq("activity_id", activityId)
     .eq("success", false)
-    .gte("created_at", fifteenMinAgo)
+    .gte("created_at", tenMinAgo)
 
   if ((recentAttempts ?? 0) >= 5) {
-    return { success: false, error: "Demasiados intentos. Espera 15 minutos." }
+    return { success: false, error: "Demasiados intentos. Espera 10 minutos." }
   }
 
-  // Fetch checkin_code from activity_secrets (not activities)
-  const { data: secret, error: fetchError } = await supabase
-    .from("activity_secrets")
-    .select("checkin_code")
-    .eq("activity_id", activityId)
-    .single()
-
-  if (fetchError || !secret) {
-    console.error("[v0] verifiedCheckIn fetch secret failed:", fetchError?.message)
-    return { success: false, error: "Actividad no encontrada" }
-  }
-
+  // Validate code via SECURITY DEFINER RPC (never exposes checkin_code)
   const trimmedCode = code.trim()
-  const isCorrect = secret.checkin_code === trimmedCode
+  const { data: isValid, error: rpcError } = await supabase.rpc("validate_activity_checkin_code", {
+    p_activity_id: activityId,
+    p_code: trimmedCode,
+  })
 
   // Log the attempt
   await supabase.from("checkin_attempts").insert({
     user_id: user.id,
     activity_id: activityId,
-    success: isCorrect,
+    success: isValid === true,
   })
 
-  if (!isCorrect) {
+  if (rpcError) {
+    console.error("[v0] verifiedCheckIn RPC failed:", rpcError.message)
+    return { success: false, error: "Error al validar codigo" }
+  }
+
+  if (!isValid) {
     return { success: false, error: "Codigo incorrecto" }
   }
 
