@@ -105,7 +105,6 @@ export async function createActivity(formData: {
       is_recurring: isRecurring,
       recurring_days: isRecurring ? recurringDays : [],
       recurring_schedule: isRecurring ? recurringSchedule : [],
-      checkin_code: generateCheckinCode(),
       location_private: formData.location_private || null,
       created_by: user.id,
     })
@@ -115,6 +114,18 @@ export async function createActivity(formData: {
   if (error) {
     console.error("[v0] createActivity failed:", error.message, error.code)
     return { success: false, error: error.message }
+  }
+
+  // Store checkin_code in activity_secrets (separate table, creator-only access)
+  const { error: secretError } = await supabase
+    .from("activity_secrets")
+    .insert({
+      activity_id: data.id,
+      checkin_code: generateCheckinCode(),
+    })
+
+  if (secretError) {
+    console.error("[v0] createActivity secret failed:", secretError.message)
   }
 
   revalidatePath("/")
@@ -206,19 +217,55 @@ export async function verifiedCheckIn(
     return { success: false, error: "No autenticado" }
   }
 
-  // Fetch activity to validate code
-  const { data: activity, error: fetchError } = await supabase
-    .from("activities")
-    .select("checkin_code")
-    .eq("id", activityId)
+  // Verify user is an approved member
+  const { data: membership } = await supabase
+    .from("activity_memberships")
+    .select("status")
+    .eq("user_id", user.id)
+    .eq("activity_id", activityId)
     .single()
 
-  if (fetchError || !activity) {
-    console.error("[v0] verifiedCheckIn fetch failed:", fetchError?.message, fetchError?.code)
+  if (!membership || membership.status !== "approved") {
+    return { success: false, error: "Debes ser miembro aprobado para hacer check-in" }
+  }
+
+  // Rate limit: check recent failed attempts (max 5 in last 15 min)
+  const fifteenMinAgo = new Date(Date.now() - 15 * 60 * 1000).toISOString()
+  const { count: recentAttempts } = await supabase
+    .from("checkin_attempts")
+    .select("*", { count: "exact", head: true })
+    .eq("user_id", user.id)
+    .eq("activity_id", activityId)
+    .eq("success", false)
+    .gte("attempted_at", fifteenMinAgo)
+
+  if ((recentAttempts ?? 0) >= 5) {
+    return { success: false, error: "Demasiados intentos. Espera 15 minutos." }
+  }
+
+  // Fetch checkin_code from activity_secrets (not activities)
+  const { data: secret, error: fetchError } = await supabase
+    .from("activity_secrets")
+    .select("checkin_code")
+    .eq("activity_id", activityId)
+    .single()
+
+  if (fetchError || !secret) {
+    console.error("[v0] verifiedCheckIn fetch secret failed:", fetchError?.message)
     return { success: false, error: "Actividad no encontrada" }
   }
 
-  if (activity.checkin_code !== code.trim()) {
+  const trimmedCode = code.trim()
+  const isCorrect = secret.checkin_code === trimmedCode
+
+  // Log the attempt
+  await supabase.from("checkin_attempts").insert({
+    user_id: user.id,
+    activity_id: activityId,
+    success: isCorrect,
+  })
+
+  if (!isCorrect) {
     return { success: false, error: "Codigo incorrecto" }
   }
 
@@ -390,6 +437,32 @@ export async function getPendingCountsForHost(): Promise<Record<string, number>>
   return counts
 }
 
+export async function getCheckinCodeForCreator(activityId: string): Promise<string | null> {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) return null
+
+  // Verify caller is the creator
+  const { data: activity } = await supabase
+    .from("activities")
+    .select("created_by")
+    .eq("id", activityId)
+    .single()
+
+  if (!activity || activity.created_by !== user.id) return null
+
+  const { data: secret } = await supabase
+    .from("activity_secrets")
+    .select("checkin_code")
+    .eq("activity_id", activityId)
+    .single()
+
+  return secret?.checkin_code ?? null
+}
+
 export async function getMembershipStatus(activityId: string): Promise<MembershipStatus | null> {
   const supabase = await createClient()
   const {
@@ -435,14 +508,14 @@ export async function getPendingRequests(activityId: string): Promise<{ user_id:
 
   if (error || !data) return []
 
-  // Fetch emails from auth.users via profiles
+  // Fetch display info from profiles
   const userIds = data.map((m) => m.user_id)
   const { data: profiles } = await supabase
     .from("profiles")
-    .select("id, username")
+    .select("id, username, display_name")
     .in("id", userIds)
 
-  const profileMap = new Map((profiles || []).map((p) => [p.id, p.username || "Usuario"]))
+  const profileMap = new Map((profiles || []).map((p) => [p.id, p.display_name || p.username || "Usuario"]))
 
   return data.map((m) => ({
     user_id: m.user_id,

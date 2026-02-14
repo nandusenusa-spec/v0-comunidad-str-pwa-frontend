@@ -36,7 +36,7 @@ export default async function ProfilePage() {
         </div>
         <div className="flex items-center gap-2">
           <h1 className="text-xl font-medium text-foreground tracking-tight">
-            Tu perfil
+            {profile?.display_name || "Tu perfil"}
           </h1>
           {profile?.role === "admin" && (
             <Badge variant="secondary" className="text-[10px] uppercase tracking-widest flex items-center gap-1">

@@ -2,7 +2,7 @@ import { notFound } from "next/navigation"
 import Link from "next/link"
 import { Badge } from "@/components/ui/badge"
 import { ArrowLeft, Clock, MapPin, Users, Repeat, CalendarPlus, KeyRound, Lock } from "lucide-react"
-import { getActivity, getMembershipStatus, getUserCheckins, getPendingRequests } from "@/lib/actions"
+import { getActivity, getMembershipStatus, getUserCheckins, getPendingRequests, getCheckinCodeForCreator } from "@/lib/actions"
 import { createClient } from "@/lib/supabase/server"
 import { JoinButton } from "./join-button"
 import { CheckinCodeInput } from "./checkin-code-input"
@@ -56,8 +56,10 @@ export default async function ActivityPage({ params }: ActivityPageProps) {
   const isCheckedIn = checkins.includes(id)
   const isCreator = user?.id === activity.created_by
 
-  // Fetch pending requests only for creator
-  const pendingRequests = isCreator ? await getPendingRequests(id) : []
+  // Fetch pending requests and checkin code only for creator
+  const [pendingRequests, checkinCode] = isCreator
+    ? await Promise.all([getPendingRequests(id), getCheckinCodeForCreator(id)])
+    : [[], null]
 
   const formattedDate = activity.is_recurring
     ? formatRecurringDays(activity.recurring_days, activity.recurring_schedule || [])
@@ -179,8 +181,8 @@ export default async function ActivityPage({ params }: ActivityPageProps) {
           <PendingRequests activityId={id} requests={pendingRequests} />
         )}
 
-        {/* Creator: show host check-in code */}
-        {isCreator && (
+        {/* Creator: show host check-in code (fetched from activity_secrets) */}
+        {isCreator && checkinCode && (
           <div className="flex items-center gap-3 border border-border p-4">
             <KeyRound className="w-4 h-4 text-muted-foreground shrink-0" />
             <div className="flex-1">
@@ -188,7 +190,7 @@ export default async function ActivityPage({ params }: ActivityPageProps) {
                 Tu codigo de check-in
               </p>
               <p className="text-2xl font-mono tracking-[0.4em] text-foreground">
-                {activity.checkin_code}
+                {checkinCode}
               </p>
             </div>
           </div>
