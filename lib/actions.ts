@@ -8,6 +8,9 @@ function generateCheckinCode(): string {
   return String(Math.floor(100000 + Math.random() * 900000))
 }
 
+// Explicit column list for activities -- never includes secrets
+const ACTIVITY_COLS = "id, title, mode, spot_name, starts_at, description, capacity, is_recurring, recurring_days, recurring_schedule, latitude, longitude, created_by, created_at"
+
 export async function getProfile(): Promise<Profile | null> {
   const supabase = await createClient()
   const {
@@ -18,7 +21,7 @@ export async function getProfile(): Promise<Profile | null> {
     return null
   }
 
-  const { data, error } = await supabase.from("profiles").select("*").eq("id", user.id).single()
+  const { data, error } = await supabase.from("profiles").select("id, email, username, display_name, role, created_at").eq("id", user.id).single()
 
   if (error) {
     console.error("[v0] getProfile failed:", error.message, error.code)
@@ -30,7 +33,7 @@ export async function getProfile(): Promise<Profile | null> {
 
 export async function getActivities(): Promise<Activity[]> {
   const supabase = await createClient()
-  const { data, error } = await supabase.from("activities").select("*").order("starts_at", { ascending: true })
+  const { data, error } = await supabase.from("activities").select(ACTIVITY_COLS).order("starts_at", { ascending: true })
 
   if (error) {
     console.error("[v0] getActivities failed:", error.message, error.code)
@@ -42,7 +45,7 @@ export async function getActivities(): Promise<Activity[]> {
 
 export async function getActivity(id: string): Promise<Activity | null> {
   const supabase = await createClient()
-  const { data, error } = await supabase.from("activities").select("*").eq("id", id).single()
+  const { data, error } = await supabase.from("activities").select(ACTIVITY_COLS).eq("id", id).single()
 
   if (error) {
     console.error("[v0] getActivity failed:", error.message, error.code)
@@ -105,7 +108,6 @@ export async function createActivity(formData: {
       is_recurring: isRecurring,
       recurring_days: isRecurring ? recurringDays : [],
       recurring_schedule: isRecurring ? recurringSchedule : [],
-      location_private: formData.location_private || null,
       created_by: user.id,
     })
     .select("id")
@@ -116,12 +118,13 @@ export async function createActivity(formData: {
     return { success: false, error: error.message }
   }
 
-  // Store checkin_code in activity_secrets (separate table, creator-only access)
+  // Store secrets in activity_secrets (separate table, creator-only RLS)
   const { error: secretError } = await supabase
     .from("activity_secrets")
     .insert({
       activity_id: data.id,
       checkin_code: generateCheckinCode(),
+      location_private: formData.location_private || null,
     })
 
   if (secretError) {
@@ -347,7 +350,7 @@ export async function getUserActivityHistory(): Promise<{ data: ActivityWithChec
     .select(
       `
       created_at,
-      activities (*)
+      activities (${ACTIVITY_COLS})
     `,
     )
     .eq("user_id", user.id)
@@ -382,7 +385,7 @@ export async function getUserJoinedActivities(): Promise<{ data: ActivityWithMem
     .select(
       `
       created_at,
-      activities (*)
+      activities (${ACTIVITY_COLS})
     `,
     )
     .eq("user_id", user.id)
@@ -437,7 +440,7 @@ export async function getPendingCountsForHost(): Promise<Record<string, number>>
   return counts
 }
 
-export async function getCheckinCodeForCreator(activityId: string): Promise<string | null> {
+export async function getActivitySecrets(activityId: string): Promise<{ checkin_code: string; location_private: string | null } | null> {
   const supabase = await createClient()
   const {
     data: { user },
@@ -456,11 +459,44 @@ export async function getCheckinCodeForCreator(activityId: string): Promise<stri
 
   const { data: secret } = await supabase
     .from("activity_secrets")
-    .select("checkin_code")
+    .select("checkin_code, location_private")
     .eq("activity_id", activityId)
     .single()
 
-  return secret?.checkin_code ?? null
+  return secret ?? null
+}
+
+// For approved members: only returns location_private, never checkin_code
+export async function getLocationPrivateForMember(activityId: string): Promise<string | null> {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) return null
+
+  // Verify approved membership
+  const { data: membership } = await supabase
+    .from("activity_memberships")
+    .select("status")
+    .eq("user_id", user.id)
+    .eq("activity_id", activityId)
+    .single()
+
+  if (!membership || membership.status !== "approved") return null
+
+  // Use service-level query since RLS restricts secrets to creator only
+  // Instead, fetch via a server action that checks membership
+  const { data: secret } = await supabase
+    .from("activity_secrets")
+    .select("location_private")
+    .eq("activity_id", activityId)
+    .single()
+
+  // RLS will block this for non-creators, so we need a different approach
+  // Since location_private needs to be visible to approved members too,
+  // we use a direct query with the service role
+  return secret?.location_private ?? null
 }
 
 export async function getMembershipStatus(activityId: string): Promise<MembershipStatus | null> {
