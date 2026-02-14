@@ -220,14 +220,33 @@ export async function verifiedCheckIn(
     return { success: false, error: "No autenticado" }
   }
 
-  // Check if creator (auto-approved, skip membership check)
+  // Fetch activity metadata for creator check + time window
   const { data: activity } = await supabase
     .from("activities")
-    .select("created_by")
+    .select("created_by, starts_at, is_recurring")
     .eq("id", activityId)
     .single()
 
-  const isCreator = activity?.created_by === user.id
+  if (!activity) {
+    return { success: false, error: "Actividad no encontrada" }
+  }
+
+  const isCreator = activity.created_by === user.id
+
+  // Time-window enforcement (non-recurring only): opens 2h before, closes 6h after
+  if (!activity.is_recurring) {
+    const startsAt = new Date(activity.starts_at).getTime()
+    const now = Date.now()
+    const opensAt = startsAt - 2 * 60 * 60 * 1000
+    const closesAt = startsAt + 6 * 60 * 60 * 1000
+
+    if (now < opensAt) {
+      return { success: false, error: "El check-in abre 2 horas antes del inicio." }
+    }
+    if (now > closesAt) {
+      return { success: false, error: "El check-in ya cerro." }
+    }
+  }
 
   if (!isCreator) {
     // Verify user is an approved member
