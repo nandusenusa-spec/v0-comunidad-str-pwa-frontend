@@ -8,6 +8,7 @@ import { JoinButton } from "./join-button"
 import { CheckinCodeInput } from "./checkin-code-input"
 import { PendingRequests } from "./pending-requests"
 import { ShareButton } from "./share-button"
+import { FlyerGenerator } from "@/components/flyer-generator"
 import type { RecurringSlot } from "@/lib/types"
 
 const DAY_LABELS: Record<string, string> = {
@@ -199,6 +200,16 @@ export default async function ActivityPage({ params }: ActivityPageProps) {
               </p>
             </div>
           </div>
+        )}
+
+        {/* Creator: AI flyer generator */}
+        {isCreator && (
+          <FlyerGenerator
+            title={activity.title}
+            date={formattedDate}
+            locationLabel={locationPrivate || activity.spot_name}
+            mode={activity.mode}
+          />
         )}
 
         {/* Non-creator approved member: inline check-in code input */}

@@ -1,9 +1,14 @@
 import { ActivitySearch } from "@/components/activity-search"
 import { ActivityCard } from "@/components/activity-card"
-import { ProfilePreview } from "@/components/profile-preview"
 import { getActivities, getPendingCountsForHost } from "@/lib/actions"
 import { createClient } from "@/lib/supabase/server"
 import Link from "next/link"
+
+// Mock featured IDs -- swap for real DB query later
+const FEATURED_IDS: string[] = []
+function isFeatured(id: string) {
+  return FEATURED_IDS.includes(id)
+}
 
 export default async function HomePage() {
   const supabase = await createClient()
@@ -16,6 +21,9 @@ export default async function HomePage() {
   const otherActivities = user
     ? activities.filter((a) => a.created_by !== user.id)
     : activities
+
+  const featuredActivities = otherActivities.filter((a) => isFeatured(a.id))
+  const regularActivities = otherActivities.filter((a) => !isFeatured(a.id))
 
   const pendingCounts = user && myActivities.length > 0
     ? await getPendingCountsForHost()
@@ -51,6 +59,28 @@ export default async function HomePage() {
         </div>
       </header>
 
+      {/* DESTACADOS EN TU ZONA */}
+      {featuredActivities.length > 0 && (
+        <section className="flex flex-col gap-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className="w-2 h-2 bg-primary rounded-full" />
+              <h2 className="text-[11px] text-muted-foreground uppercase tracking-[0.2em] font-semibold">
+                Destacados en tu zona
+              </h2>
+            </div>
+            <span className="text-[10px] text-muted-foreground/50 italic">
+              Visibilidad patrocinada
+            </span>
+          </div>
+          <div className="flex flex-col gap-3">
+            {featuredActivities.map((activity) => (
+              <ActivityCard key={activity.id} activity={activity} isBoosted />
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* PANEL DE ACTIVIDADES */}
       <section className="flex flex-col gap-4">
         <div className="flex items-center justify-between">
@@ -76,20 +106,7 @@ export default async function HomePage() {
           </div>
         )}
 
-        <ActivitySearch activities={otherActivities} hasUser={!!user} />
-      </section>
-
-      {/* PROFILE PREVIEW */}
-      <section className="flex flex-col gap-3">
-        <div className="flex items-center gap-2">
-          <div className="w-2 h-2 bg-primary rounded-full" />
-          <h2 className="text-[11px] text-muted-foreground uppercase tracking-[0.2em] font-semibold">
-            Perfil organizador
-          </h2>
-        </div>
-        <div className="bg-[rgba(255,255,255,0.04)] border border-[rgba(255,255,255,0.1)] p-4 rounded-lg">
-          <ProfilePreview />
-        </div>
+        <ActivitySearch activities={regularActivities} hasUser={!!user} />
       </section>
     </div>
   )

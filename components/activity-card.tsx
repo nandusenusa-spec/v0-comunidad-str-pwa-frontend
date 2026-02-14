@@ -29,10 +29,11 @@ const MODE_PILL_COLORS: Record<string, string> = {
 interface ActivityCardProps {
   activity: Activity
   isOwn?: boolean
+  isBoosted?: boolean
   pendingCount?: number
 }
 
-export function ActivityCard({ activity, isOwn, pendingCount = 0 }: ActivityCardProps) {
+export function ActivityCard({ activity, isOwn, isBoosted, pendingCount = 0 }: ActivityCardProps) {
   const schedule = (activity.recurring_schedule || []) as { day: string; time: string }[]
   const timeMap = new Map(schedule.map((s) => [s.day, s.time]))
 
@@ -65,6 +66,11 @@ export function ActivityCard({ activity, isOwn, pendingCount = 0 }: ActivityCard
             <span className={`inline-block text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded ${pillColor}`}>
               {activity.mode}
             </span>
+            {isBoosted && (
+              <span className="inline-block text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded border border-[rgba(255,255,255,0.15)] text-[#C6FF00]">
+                Boost
+              </span>
+            )}
             {eventState === "LIVE" && (
               <span className="inline-block text-[11px] uppercase tracking-[0.18em] px-2 py-0.5 rounded border border-[rgba(255,255,255,0.15)] bg-[rgba(255,255,255,0.05)] text-[#C6FF00]">
                 En curso
