@@ -26,14 +26,35 @@ export async function GET(
   const { id } = await params
   const supabase = await createClient()
 
+  // Require authentication
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) {
+    return NextResponse.json({ error: "Not authenticated" }, { status: 401 })
+  }
+
   const { data: activity, error } = await supabase
     .from("activities")
-    .select("*")
+    .select("id, title, spot_name, starts_at, description, is_recurring, recurring_days, recurring_schedule, created_by")
     .eq("id", id)
     .single()
 
   if (error || !activity) {
     return NextResponse.json({ error: "Activity not found" }, { status: 404 })
+  }
+
+  // Only allow creator or approved members to download calendar
+  const isCreator = activity.created_by === user.id
+  if (!isCreator) {
+    const { data: membership } = await supabase
+      .from("activity_memberships")
+      .select("status")
+      .eq("user_id", user.id)
+      .eq("activity_id", id)
+      .single()
+
+    if (!membership || membership.status !== "approved") {
+      return NextResponse.json({ error: "Not authorized" }, { status: 403 })
+    }
   }
 
   const now = new Date()

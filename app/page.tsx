@@ -3,8 +3,12 @@ import { ActivityCard } from "@/components/activity-card"
 import { getActivities, getPendingCountsForHost } from "@/lib/actions"
 import { createClient } from "@/lib/supabase/server"
 import Link from "next/link"
-import { Button } from "@/components/ui/button"
-import { Plus, User } from "lucide-react"
+
+// Mock featured IDs -- swap for real DB query later
+const FEATURED_IDS: string[] = []
+function isFeatured(id: string) {
+  return FEATURED_IDS.includes(id)
+}
 
 export default async function HomePage() {
   const supabase = await createClient()
@@ -18,58 +22,55 @@ export default async function HomePage() {
     ? activities.filter((a) => a.created_by !== user.id)
     : activities
 
+  const featuredActivities = otherActivities.filter((a) => isFeatured(a.id))
+  const regularActivities = otherActivities.filter((a) => !isFeatured(a.id))
+
   const pendingCounts = user && myActivities.length > 0
     ? await getPendingCountsForHost()
     : {}
 
   return (
-    <div className="px-4 py-8">
-      <header className="mb-8">
-        <div className="flex items-center justify-between mb-2">
-          <p className="text-[10px] text-muted-foreground uppercase tracking-[0.3em]">
-            ComunidadSTR
-          </p>
-          {!user && (
-            <Button asChild variant="outline" size="sm" className="text-[10px] uppercase tracking-wider h-6 px-2 bg-transparent">
-              <Link href="/auth/login">Entrar</Link>
-            </Button>
-          )}
-        </div>
-        <h1 className="text-2xl font-medium text-foreground tracking-tight">
-          Aqui nos movemos. No scrolleamos.
+    <div className="px-4 py-6 flex flex-col gap-6">
+      {/* HEADER */}
+      <header className="flex items-center justify-between pt-2">
+        <h1 className="text-lg font-semibold text-foreground tracking-tight">
+          ComunidadSTR
         </h1>
-        <p className="text-sm text-muted-foreground mt-2 leading-relaxed">
-          Unite a actividades reales cerca tuyo. Sin feeds. Sin scroll.
-        </p>
+        {!user && (
+          <Link
+            href="/auth/login"
+            className="text-sm font-medium text-primary hover:text-primary/80 transition-colors"
+          >
+            Entrar
+          </Link>
+        )}
       </header>
 
-      {user && (
-        <div className="flex gap-3 mb-8">
-          <Button asChild className="flex-1 h-11 text-xs uppercase tracking-wider">
-            <Link href="/create">
-              <Plus className="w-4 h-4 mr-2" />
-              Crear actividad
-            </Link>
-          </Button>
-          <Button asChild variant="outline" className="h-11 px-4 bg-transparent">
-            <Link href="/profile">
-              <User className="w-4 h-4" />
-            </Link>
-          </Button>
-        </div>
-      )}
-
-      {user && myActivities.length > 0 && (
-        <section className="mb-8">
-          <div className="flex items-center gap-2 mb-4">
-            <div className="w-1.5 h-1.5 bg-foreground rounded-full" />
-            <h2 className="text-xs text-muted-foreground uppercase tracking-[0.2em]">
-              Mis actividades
+      {/* FEATURED */}
+      {featuredActivities.length > 0 && (
+        <section className="flex flex-col gap-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xs text-muted-foreground uppercase tracking-wider font-medium">
+              Destacados en tu zona
             </h2>
-            <span className="text-[10px] text-muted-foreground/50 ml-auto">
-              {myActivities.length}
+            <span className="text-[10px] text-muted-foreground/60">
+              Visibilidad patrocinada
             </span>
           </div>
+          <div className="flex flex-col gap-3">
+            {featuredActivities.map((activity) => (
+              <ActivityCard key={activity.id} activity={activity} isBoosted />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* MY ACTIVITIES */}
+      {user && myActivities.length > 0 && (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-xs text-muted-foreground uppercase tracking-wider font-medium">
+            Mis actividades
+          </h2>
           <div className="flex flex-col gap-3">
             {myActivities.map((activity) => (
               <ActivityCard key={activity.id} activity={activity} isOwn pendingCount={pendingCounts[activity.id] || 0} />
@@ -78,15 +79,12 @@ export default async function HomePage() {
         </section>
       )}
 
-      <section>
-        <div className="flex items-center gap-2 mb-4">
-          <div className="w-1.5 h-1.5 bg-accent rounded-full" />
-          <h2 className="text-xs text-muted-foreground uppercase tracking-[0.2em]">
-            Actividades cerca tuyo
-          </h2>
-        </div>
-
-        <ActivitySearch activities={otherActivities} hasUser={!!user} />
+      {/* ALL ACTIVITIES */}
+      <section className="flex flex-col gap-3">
+        <h2 className="text-xs text-muted-foreground uppercase tracking-wider font-medium">
+          Actividades
+        </h2>
+        <ActivitySearch activities={regularActivities} hasUser={!!user} />
       </section>
     </div>
   )

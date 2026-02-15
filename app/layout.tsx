@@ -1,11 +1,12 @@
 import React from "react"
 import type { Metadata, Viewport } from 'next'
-import { JetBrains_Mono } from 'next/font/google'
+import { Inter, JetBrains_Mono } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import './globals.css'
 import { BottomNav } from '@/components/bottom-nav'
 
-const jetbrainsMono = JetBrains_Mono({ subsets: ["latin"] });
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter" })
+const jetbrainsMono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jb" });
 
 export const metadata: Metadata = {
   title: 'ComunidadSTR',
@@ -32,7 +33,7 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#171717',
+  themeColor: '#0A1628',
   width: 'device-width',
   initialScale: 1,
   maximumScale: 1,
@@ -46,7 +47,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${jetbrainsMono.className} antialiased bg-background text-foreground min-h-screen pb-20`}>
+      <body className={`${inter.variable} ${jetbrainsMono.variable} font-sans antialiased text-foreground min-h-screen pb-20`}>
         <main className="max-w-md mx-auto">
           {children}
         </main>

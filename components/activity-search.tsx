@@ -72,7 +72,7 @@ export function ActivitySearch({ activities, hasUser }: ActivitySearchProps) {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Buscar actividades..."
-          className="h-11 pl-10 pr-9 bg-card border-border text-foreground placeholder:text-muted-foreground"
+          className="h-11 pl-10 pr-9 bg-card border-border text-foreground placeholder:text-muted-foreground rounded-xl"
         />
         {query && (
           <button
@@ -93,7 +93,7 @@ export function ActivitySearch({ activities, hasUser }: ActivitySearchProps) {
               key={s}
               type="button"
               onClick={() => handleChipClick(s)}
-              className="px-3 py-1.5 text-[11px] text-muted-foreground border border-border hover:border-foreground/30 hover:text-foreground transition-colors tracking-wide"
+              className="px-3 py-1.5 text-[11px] text-muted-foreground border border-border hover:border-muted-foreground/40 hover:text-foreground transition-colors tracking-wide rounded-lg"
             >
               {s}
             </button>
@@ -120,12 +120,12 @@ export function ActivitySearch({ activities, hasUser }: ActivitySearchProps) {
       )}
 
       {filtered.length === 0 && activeQuery ? (
-        <div className="text-center py-12 border border-border bg-card">
+        <div className="text-center py-12 border border-border bg-card rounded-xl">
           <p className="text-sm text-muted-foreground mb-2">No encontramos actividades</p>
           <p className="text-xs text-muted-foreground/60">Proba con otro termino de busqueda</p>
         </div>
       ) : filtered.length === 0 && !activeQuery ? (
-        <div className="text-center py-12 border border-border bg-card">
+        <div className="text-center py-12 border border-border bg-card rounded-xl">
           <p className="text-sm text-muted-foreground mb-4">Aun no hay actividades</p>
           {hasUser && (
             <p className="text-xs text-muted-foreground">Se el primero en crear una</p>

@@ -1,9 +1,11 @@
-export type ActivityMode = "OPEN" | "STRUCTURED"
+export type ActivityMode = "OPEN" | "STRUCTURED" | "COMPETITIVE"
 export type UserRole = "user" | "admin"
 
 export interface Profile {
   id: string
   email: string
+  username: string | null
+  display_name: string | null
   role: UserRole
   created_at: string
 }
@@ -26,10 +28,6 @@ export interface Activity {
   is_recurring: boolean
   recurring_days: string[]
   recurring_schedule: RecurringSlot[]
-  checkin_code: string
-  location_private: string | null
-  latitude: number | null
-  longitude: number | null
   created_by: string
   created_at: string
 }

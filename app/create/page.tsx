@@ -13,28 +13,17 @@ export default async function CreateActivityPage() {
   }
 
   return (
-    <div className="px-4 py-8">
-      <Link
-        href="/"
-        className="inline-flex items-center gap-2 text-xs text-muted-foreground uppercase tracking-wider mb-8 hover:text-foreground transition-colors"
-      >
-        <ArrowLeft className="w-4 h-4" />
-        Back
-      </Link>
-
-      <header className="mb-8">
-        <p className="text-[10px] text-muted-foreground uppercase tracking-[0.3em] mb-2">
-          ComunidadSTR
-        </p>
-        <h1 className="text-xl font-medium text-foreground tracking-tight">
-          Create activity
+    <div className="px-4 py-6">
+      <div className="flex items-center gap-3 mb-6">
+        <Link
+          href="/"
+          className="text-muted-foreground hover:text-foreground transition-colors"
+        >
+          <ArrowLeft className="w-5 h-5" />
+        </Link>
+        <h1 className="text-lg font-semibold text-foreground tracking-tight">
+          Crear Actividad
         </h1>
-      </header>
-
-      <div className="p-3 border border-border bg-card/50 mb-6">
-        <p className="text-[10px] text-muted-foreground uppercase tracking-wider">
-          MVP: validation is mock
-        </p>
       </div>
 
       <CreateActivityForm />
