@@ -50,8 +50,8 @@ function LoginForm() {
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Error desconocido"
       if (msg.toLowerCase().includes("rate limit") || msg.toLowerCase().includes("sending")) {
-        setCooldown(60)
-        setError("Espera 60 segundos antes de pedir otro codigo.")
+        setCooldown(15)
+        setError("Demasiados intentos. Espera unos segundos.")
       } else {
         setError(msg)
       }
@@ -103,7 +103,7 @@ function LoginForm() {
     return (
       <div className="px-4 py-8 min-h-[calc(100vh-5rem)]">
         <button
-          onClick={() => { setStep("email"); setOtp(""); setError(null) }}
+          onClick={() => { setStep("email"); setOtp(""); setError(null); setCooldown(0) }}
           className="inline-flex items-center gap-2 text-xs text-muted-foreground uppercase tracking-wider mb-8 hover:text-foreground transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
@@ -199,7 +199,7 @@ function LoginForm() {
             required
             autoComplete="email"
             value={email}
-            onChange={(e) => { setEmail(e.target.value); setError(null) }}
+            onChange={(e) => { setEmail(e.target.value); setError(null); setCooldown(0) }}
             className="h-12 bg-card border-border text-foreground placeholder:text-muted-foreground rounded-xl"
           />
         </div>
