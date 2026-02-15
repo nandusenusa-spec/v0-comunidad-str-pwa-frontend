@@ -72,7 +72,7 @@ function LoginForm() {
       const { error } = await supabase.auth.verifyOtp({
         email,
         token: otp,
-        type: "email",
+        type: "magiclink",
       })
       if (error) throw error
       router.push(next)
