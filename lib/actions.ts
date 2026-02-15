@@ -28,16 +28,18 @@ export async function getProfile(): Promise<Profile | null> {
     // Profile doesn't exist yet -- auto-create it
     const email = user.email || ""
     const displayName = email.split("@")[0] || "Usuario"
+    console.log("[v0] getProfile: no profile found for", user.id, "- creating with email:", email)
     const { data: newProfile, error: insertError } = await supabase
       .from("profiles")
-      .insert({ id: user.id, email, display_name: displayName })
+      .upsert({ id: user.id, email, display_name: displayName }, { onConflict: "id" })
       .select("id, email, username, display_name, role, created_at")
       .single()
 
     if (insertError) {
-      console.error("[v0] getProfile auto-create failed:", insertError.message, insertError.code)
+      console.error("[v0] getProfile auto-create failed:", insertError.message, insertError.code, insertError.details)
       return null
     }
+    console.log("[v0] getProfile: created profile:", newProfile)
     return newProfile
   }
 
