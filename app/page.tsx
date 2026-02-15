@@ -1,10 +1,10 @@
 import { ActivitySearch } from "@/components/activity-search"
 import { ActivityCard } from "@/components/activity-card"
-import { getActivities, getPendingCountsForHost } from "@/lib/actions"
+import { getActivities, getPendingCountsForHost, getProfile } from "@/lib/actions"
 import { createClient } from "@/lib/supabase/server"
 import Link from "next/link"
+import { Settings } from "lucide-react"
 
-// Mock featured IDs -- swap for real DB query later
 const FEATURED_IDS: string[] = []
 function isFeatured(id: string) {
   return FEATURED_IDS.includes(id)
@@ -14,6 +14,10 @@ export default async function HomePage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   const activities = await getActivities()
+
+  const profile = user ? await getProfile() : null
+  const displayName = profile?.display_name || user?.email?.split("@")[0] || ""
+  const initial = displayName.charAt(0).toUpperCase()
 
   const myActivities = user
     ? activities.filter((a) => a.created_by === user.id)
@@ -30,13 +34,18 @@ export default async function HomePage() {
     : {}
 
   return (
-    <div className="px-4 py-6 flex flex-col gap-6">
-      {/* HEADER */}
-      <header className="flex items-center justify-between pt-2">
-        <h1 className="text-lg font-semibold text-foreground tracking-tight">
-          ComunidadSTR
-        </h1>
-        {!user && (
+    <div className="flex flex-col gap-6 pb-4">
+      {/* HEADER -- Ladder style: logo left, avatar right */}
+      <header className="flex items-center justify-between px-5 pt-6">
+        <h1 className="text-xl font-bold text-foreground tracking-tight">ComunidadSTR</h1>
+        {user ? (
+          <Link
+            href="/profile"
+            className="w-10 h-10 rounded-full bg-card border border-border flex items-center justify-center text-sm font-semibold text-foreground hover:border-primary/40 transition-colors"
+          >
+            {initial}
+          </Link>
+        ) : (
           <Link
             href="/auth/login"
             className="text-sm font-medium text-primary hover:text-primary/80 transition-colors"
@@ -48,14 +57,12 @@ export default async function HomePage() {
 
       {/* FEATURED */}
       {featuredActivities.length > 0 && (
-        <section className="flex flex-col gap-3">
+        <section className="flex flex-col gap-3 px-4">
           <div className="flex items-center justify-between">
             <h2 className="text-xs text-muted-foreground uppercase tracking-wider font-medium">
               Destacados en tu zona
             </h2>
-            <span className="text-[10px] text-muted-foreground/60">
-              Visibilidad patrocinada
-            </span>
+            <span className="text-[10px] text-muted-foreground/60">Patrocinado</span>
           </div>
           <div className="flex flex-col gap-3">
             {featuredActivities.map((activity) => (
@@ -67,7 +74,7 @@ export default async function HomePage() {
 
       {/* MY ACTIVITIES */}
       {user && myActivities.length > 0 && (
-        <section className="flex flex-col gap-3">
+        <section className="flex flex-col gap-3 px-4">
           <h2 className="text-xs text-muted-foreground uppercase tracking-wider font-medium">
             Mis actividades
           </h2>
@@ -80,7 +87,7 @@ export default async function HomePage() {
       )}
 
       {/* ALL ACTIVITIES */}
-      <section className="flex flex-col gap-3">
+      <section className="flex flex-col gap-3 px-4">
         <h2 className="text-xs text-muted-foreground uppercase tracking-wider font-medium">
           Actividades
         </h2>
