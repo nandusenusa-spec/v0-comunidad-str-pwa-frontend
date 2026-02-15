@@ -547,7 +547,7 @@ export async function getMembershipStatus(activityId: string): Promise<Membershi
     .select("status")
     .eq("user_id", user.id)
     .eq("activity_id", activityId)
-    .single()
+    .maybeSingle()
 
   if (error || !data) return null
   return data.status as MembershipStatus
