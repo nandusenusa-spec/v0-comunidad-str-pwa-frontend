@@ -50,8 +50,8 @@ function LoginForm() {
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Error desconocido"
       if (msg.toLowerCase().includes("rate limit") || msg.toLowerCase().includes("sending")) {
-        setCooldown(15)
-        setError("Demasiados intentos. Espera unos segundos.")
+        setCooldown(0)
+        setError("Limite de emails alcanzado. Espera 5 minutos e intenta de nuevo.")
       } else {
         setError(msg)
       }
