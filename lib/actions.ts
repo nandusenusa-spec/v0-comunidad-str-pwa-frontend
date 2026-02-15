@@ -61,7 +61,7 @@ const VALID_DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "sat
 
 export async function createActivity(formData: {
   title: string
-  mode: "OPEN" | "STRUCTURED"
+  mode: "OPEN" | "STRUCTURED" | "COMPETITIVE"
   spot_name: string
   starts_at: string
   description?: string

@@ -1,4 +1,4 @@
-export type ActivityMode = "OPEN" | "STRUCTURED"
+export type ActivityMode = "OPEN" | "STRUCTURED" | "COMPETITIVE"
 export type UserRole = "user" | "admin"
 
 export interface Profile {
