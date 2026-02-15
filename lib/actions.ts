@@ -1,6 +1,6 @@
 "use server"
 
-import { createClient } from "@/lib/supabase/server"
+import { createClient } from "@/lib/supabase/server" // COMPETITIVE mode support
 import { revalidatePath } from "next/cache"
 import type { Activity, ActivityWithCheckin, ActivityWithMembership, MembershipStatus, Profile, RecurringSlot } from "./types"
 import { isEventVisible } from "./event-time"
