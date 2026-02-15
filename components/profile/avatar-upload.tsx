@@ -27,11 +27,11 @@ export function AvatarUpload({ initial, onAvatarChange, defaultUrl }: AvatarUplo
       onClick={() => fileRef.current?.click()}
       className="relative group"
     >
-      <div className="w-24 h-24 rounded-full overflow-hidden bg-card border-2 border-border flex items-center justify-center">
+      <div className="w-28 h-28 rounded-full overflow-hidden bg-card border-2 border-border flex items-center justify-center">
         {avatarUrl ? (
           <img src={avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
         ) : (
-          <span className="text-3xl font-semibold text-foreground">{initial}</span>
+          <span className="text-4xl font-semibold text-foreground">{initial}</span>
         )}
       </div>
       <div className="absolute inset-0 rounded-full bg-background/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">

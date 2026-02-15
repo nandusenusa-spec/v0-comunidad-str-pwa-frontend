@@ -3,40 +3,40 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* ComunidadSTR V2.1 — Deep navy professional dark */
+/* ComunidadSTR V3 — Premium dark sports infrastructure */
 :root {
-  --background: #0A1628;
+  --background: #0B0F14;
   --foreground: #E8ECF2;
-  --card: rgba(255, 255, 255, 0.04);
+  --card: #131920;
   --card-foreground: #E8ECF2;
-  --popover: #0F1E3A;
+  --popover: #131920;
   --popover-foreground: #E8ECF2;
   --primary: #C6FF00;
-  --primary-foreground: #0A1628;
-  --secondary: rgba(255, 255, 255, 0.06);
+  --primary-foreground: #0B0F14;
+  --secondary: #1A2230;
   --secondary-foreground: #E8ECF2;
-  --muted: rgba(255, 255, 255, 0.04);
-  --muted-foreground: #7A8BA5;
+  --muted: #1A2230;
+  --muted-foreground: #6B7A8D;
   --accent: #C6FF00;
-  --accent-foreground: #0A1628;
+  --accent-foreground: #0B0F14;
   --destructive: #FF4D4D;
   --destructive-foreground: #E8ECF2;
-  --border: rgba(255, 255, 255, 0.08);
-  --input: rgba(255, 255, 255, 0.06);
+  --border: #1E2A38;
+  --input: #1A2230;
   --ring: rgba(198, 255, 0, 0.3);
   --chart-1: #C6FF00;
   --chart-2: #4CC9F0;
   --chart-3: #FFBE0B;
   --chart-4: #FF6B6B;
   --chart-5: #A78BFA;
-  --radius: 0.625rem;
-  --sidebar: #081220;
+  --radius: 0.75rem;
+  --sidebar: #0B0F14;
   --sidebar-foreground: #E8ECF2;
   --sidebar-primary: #C6FF00;
-  --sidebar-primary-foreground: #0A1628;
-  --sidebar-accent: rgba(255, 255, 255, 0.06);
+  --sidebar-primary-foreground: #0B0F14;
+  --sidebar-accent: #1A2230;
   --sidebar-accent-foreground: #E8ECF2;
-  --sidebar-border: rgba(255, 255, 255, 0.06);
+  --sidebar-border: #1E2A38;
   --sidebar-ring: rgba(198, 255, 0, 0.3);
   /* Mode colors */
   --mode-open: #C6FF00;
@@ -93,8 +93,7 @@
     @apply border-border outline-ring/50;
   }
   body {
-    background: linear-gradient(180deg, #0F1E3A 0%, #001122 100%);
-    background-attachment: fixed;
+    background: #0B0F14;
     min-height: 100vh;
     @apply text-foreground;
   }

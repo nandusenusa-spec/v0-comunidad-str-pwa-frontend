@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react"
 import { AvatarUpload } from "./avatar-upload"
-import { NicknameEditor } from "./nickname-editor"
 import { getIdentity, saveIdentity, type UserIdentity } from "@/lib/str-stats"
 
 interface ProfileHeaderProps {
@@ -15,7 +14,6 @@ export function ProfileHeader({ displayName, memberSince }: ProfileHeaderProps) 
 
   useEffect(() => {
     const id = getIdentity()
-    // Initialize nickname from displayName if empty
     if (!id.nickname) {
       const defaultNick = displayName.toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 20) || "user"
       id.nickname = defaultNick
@@ -27,10 +25,9 @@ export function ProfileHeader({ displayName, memberSince }: ProfileHeaderProps) 
   if (!identity) return null
 
   const initial = displayName.charAt(0).toUpperCase()
-  const formattedDate = new Date(memberSince).toLocaleDateString("es-AR", { month: "short", year: "numeric" })
 
   return (
-    <div className="flex flex-col items-center gap-3">
+    <div className="flex flex-col items-center gap-4 py-2">
       <AvatarUpload
         initial={initial}
         defaultUrl={identity.avatarUrl}
@@ -39,21 +36,7 @@ export function ProfileHeader({ displayName, memberSince }: ProfileHeaderProps) 
           setIdentity((prev) => prev ? { ...prev, avatarUrl: url } : prev)
         }}
       />
-      <div className="text-center">
-        <h1 className="text-xl font-semibold text-foreground">{displayName}</h1>
-        <NicknameEditor defaultNickname={identity.nickname} />
-        {identity.city && (
-          <p className="text-xs text-muted-foreground mt-1">{identity.city}</p>
-        )}
-        {identity.sports.length > 0 && (
-          <p className="text-xs text-muted-foreground mt-0.5">
-            {identity.sports.join(" · ")}
-          </p>
-        )}
-        <p className="text-[10px] text-muted-foreground/60 mt-2 uppercase tracking-wider">
-          Miembro desde {formattedDate}
-        </p>
-      </div>
+      <h1 className="text-xl font-bold text-foreground">{displayName}</h1>
     </div>
   )
 }

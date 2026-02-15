@@ -54,7 +54,7 @@ export function ActivityCard({ activity, isOwn, isBoosted, pendingCount = 0 }: A
   return (
     <Link
       href={`/activity/${activity.id}`}
-      className="block bg-card border border-border rounded-xl p-5 hover:border-muted-foreground/30 transition-colors"
+      className="block bg-card border border-border rounded-2xl p-5 hover:border-muted-foreground/30 transition-colors"
     >
       <div className="flex items-center gap-2 mb-3">
         <span className={`text-[10px] font-semibold uppercase tracking-widest px-2.5 py-1 rounded-md ${pillStyle}`}>
