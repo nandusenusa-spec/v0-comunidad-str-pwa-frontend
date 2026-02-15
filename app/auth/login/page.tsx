@@ -216,6 +216,43 @@ function LoginForm() {
           {isLoading ? "Enviando codigo..." : cooldown > 0 ? `Espera ${cooldown}s` : "Enviar codigo"}
         </Button>
       </form>
+
+      {/* DEV: Admin bypass */}
+      <div className="mt-12 pt-6 border-t border-border">
+        <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-3">Dev: Acceso directo</p>
+        <div className="flex flex-col gap-2">
+          {[
+            { email: "fernandosardo@gmail.com", label: "Fernando S." },
+            { email: "nandusenusa@gmail.com", label: "Nandusenusa" },
+          ].map((u) => (
+            <button
+              key={u.email}
+              disabled={isLoading}
+              onClick={async () => {
+                setIsLoading(true)
+                setError(null)
+                try {
+                  const res = await fetch("/api/admin-login", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ email: u.email }),
+                  })
+                  const data = await res.json()
+                  if (!res.ok) throw new Error(data.error)
+                  router.push(next)
+                } catch (err: unknown) {
+                  setError(err instanceof Error ? err.message : "Error en admin login")
+                } finally {
+                  setIsLoading(false)
+                }
+              }}
+              className="w-full h-10 text-xs text-left px-4 rounded-lg border border-border bg-card text-muted-foreground hover:text-foreground hover:border-primary/30 transition-colors disabled:opacity-50"
+            >
+              {u.label} <span className="text-muted-foreground/50 ml-1">({u.email})</span>
+            </button>
+          ))}
+        </div>
+      </div>
     </div>
   )
 }
