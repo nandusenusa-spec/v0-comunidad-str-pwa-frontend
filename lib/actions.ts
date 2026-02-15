@@ -24,6 +24,23 @@ export async function getProfile(): Promise<Profile | null> {
 
   const { data, error } = await supabase.from("profiles").select("id, email, username, display_name, role, created_at").eq("id", user.id).single()
 
+  if (error && error.code === "PGRST116") {
+    // Profile doesn't exist yet -- auto-create it
+    const email = user.email || ""
+    const displayName = email.split("@")[0] || "Usuario"
+    const { data: newProfile, error: insertError } = await supabase
+      .from("profiles")
+      .insert({ id: user.id, email, display_name: displayName })
+      .select("id, email, username, display_name, role, created_at")
+      .single()
+
+    if (insertError) {
+      console.error("[v0] getProfile auto-create failed:", insertError.message, insertError.code)
+      return null
+    }
+    return newProfile
+  }
+
   if (error) {
     console.error("[v0] getProfile failed:", error.message, error.code)
     return null
