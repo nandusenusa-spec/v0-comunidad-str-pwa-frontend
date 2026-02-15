@@ -166,20 +166,11 @@ export async function joinActivity(
     return { success: false, error: "Not authenticated" }
   }
 
-  // Check if user is the creator (auto-approve)
-  const { data: activity } = await supabase
-    .from("activities")
-    .select("created_by")
-    .eq("id", activityId)
-    .single()
-
-  const isCreator = activity?.created_by === user.id
-  const status = isCreator ? "approved" : "pending"
-
+  // Always insert as 'pending' (RLS requires status='pending' on insert)
   const { error } = await supabase.from("activity_memberships").insert({
     user_id: user.id,
     activity_id: activityId,
-    status,
+    status: "pending",
   })
 
   if (error) {
@@ -188,6 +179,21 @@ export async function joinActivity(
     }
     console.error("[v0] joinActivity failed:", error.message, error.code)
     return { success: false, error: error.message }
+  }
+
+  // Auto-approve if creator joins their own activity
+  const { data: activity } = await supabase
+    .from("activities")
+    .select("created_by")
+    .eq("id", activityId)
+    .single()
+
+  if (activity?.created_by === user.id) {
+    await supabase
+      .from("activity_memberships")
+      .update({ status: "approved" })
+      .eq("activity_id", activityId)
+      .eq("user_id", user.id)
   }
 
   revalidatePath(`/activity/${activityId}`)
