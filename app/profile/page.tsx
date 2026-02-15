@@ -2,8 +2,11 @@ import { createClient } from "@/lib/supabase/server"
 import { getUserActivityHistory, getUserJoinedActivities, getProfile } from "@/lib/actions"
 import { redirect } from "next/navigation"
 import Link from "next/link"
-import { MapPin, Shield } from "lucide-react"
+import { MapPin } from "lucide-react"
 import { SignOutButton } from "./sign-out-button"
+import { ProfileHeader } from "@/components/profile/profile-header"
+import { STRMetrics } from "@/components/profile/str-metrics"
+import { IdentityEditor } from "@/components/profile/identity-editor"
 
 export default async function ProfilePage() {
   const supabase = await createClient()
@@ -24,10 +27,8 @@ export default async function ProfilePage() {
   const historyError = historyResult.error
   const joinedError = joinedResult.error
 
-  const displayName = profile?.display_name || "Tu perfil"
-  const initial = displayName.charAt(0).toUpperCase()
-  const eventsCompleted = activityHistory.length
-  const isAdmin = profile?.role === "admin"
+  const displayName = profile?.display_name || user.email?.split("@")[0] || "Usuario"
+  const memberSince = profile?.created_at || user.created_at || new Date().toISOString()
 
   return (
     <div className="px-4 py-6 flex flex-col gap-6">
@@ -37,47 +38,20 @@ export default async function ProfilePage() {
         <SignOutButton />
       </div>
 
-      {/* Profile card */}
-      <div className="flex flex-col items-center gap-4">
-        <div className="w-20 h-20 rounded-full bg-card border border-border flex items-center justify-center text-2xl font-semibold text-foreground">
-          {initial}
-        </div>
-        <div className="text-center">
-          <div className="flex items-center gap-2 justify-center">
-            <h1 className="text-xl font-semibold text-foreground">{displayName}</h1>
-            {isAdmin && <Shield className="w-4 h-4 text-primary" />}
-          </div>
-          <p className="text-xs text-muted-foreground mt-1">{user.email}</p>
-        </div>
-      </div>
+      {/* Profile header -- avatar, name, nickname */}
+      <ProfileHeader
+        displayName={displayName}
+        memberSince={memberSince}
+      />
 
-      {/* Stats */}
-      <div className="bg-card border border-border rounded-xl p-5 flex flex-col gap-3">
-        <div className="flex justify-between text-sm">
-          <span className="text-muted-foreground">STR semanal</span>
-          <span className="text-primary font-semibold">85%</span>
-        </div>
-        <div className="flex justify-between text-sm">
-          <span className="text-muted-foreground">Promedio asistencia</span>
-          <span className="text-foreground font-medium">86%</span>
-        </div>
-        <div className="flex justify-between text-sm">
-          <span className="text-muted-foreground">Politica estricta</span>
-          <span className="text-foreground font-medium">3%</span>
-        </div>
-        <div className="flex justify-between text-sm">
-          <span className="text-muted-foreground">Eventos completados</span>
-          <span className="text-foreground font-medium">{eventsCompleted}</span>
-        </div>
-      </div>
+      {/* Identity -- city, sports */}
+      <IdentityEditor />
 
-      {/* Reliability badge */}
-      <div className="bg-primary/10 border border-primary/20 rounded-xl p-4 text-center">
-        <p className="text-sm font-semibold text-primary">Confiabilidad: Alta</p>
-        <p className="text-xs text-muted-foreground mt-1">
-          Basado en {eventsCompleted > 0 ? eventsCompleted : 42} asistencias verificadas.
-        </p>
-      </div>
+      {/* STR Metrics -- score, attendance, reliability */}
+      <STRMetrics
+        serverEventsCompleted={activityHistory.length}
+        serverEventsJoined={joinedActivities.length}
+      />
 
       {/* Joined activities */}
       <section className="flex flex-col gap-3">
