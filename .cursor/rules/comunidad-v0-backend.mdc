@@ -1,0 +1,13 @@
+---
+description: V0 UI vs backend ownership and contract for this monorepo
+alwaysApply: true
+---
+
+# STR Community — V0 vs backend
+
+- **V0** owns layout, `components/**`, shadcn UI, `app/globals.css`, `styles/**`, and presentational structure in pages. No secrets, no service-role Supabase, no new `app/api` routes without backend review.
+- **Backend** owns `app/api/**`, `lib/**`, `middleware.ts`, `app/auth/**`, `scripts/**`, env wiring, and server-side data access. Prefer typed contracts consumed by the UI.
+- **Pages (`app/**/page.tsx`):** UI shell and empty states = V0-friendly; fetching and mutations = backend-led (Server Actions, server components, or documented client hooks).
+- When unsure: security and data correctness live in backend paths; ask before changing shared globals (`globals.css`, root layout).
+
+See `CONTRIBUTING.md` for the full table and branch naming (`v0/*` vs `feat/*`).

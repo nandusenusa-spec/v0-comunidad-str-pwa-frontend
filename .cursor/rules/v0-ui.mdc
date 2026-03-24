@@ -1,0 +1,12 @@
+---
+description: Rules when editing V0-facing UI (components and global styles)
+globs: components/**,app/globals.css,styles/**,components.json
+alwaysApply: false
+---
+
+# V0 UI scope
+
+- Change structure, styling, a11y, and composition. Use existing design tokens and shadcn patterns.
+- Do **not** add `process.env` secrets, service-role clients, or new server-only modules here.
+- For new data needs: add a placeholder or mock, then request a Server Action or `app/api` route from the backend side—or import an existing typed helper from `lib/` if it already exists.
+- Avoid unrelated edits to `middleware.ts`, `lib/supabase/server.ts`, or `scripts/`.

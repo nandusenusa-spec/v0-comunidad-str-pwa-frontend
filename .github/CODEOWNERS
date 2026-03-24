@@ -1,0 +1,19 @@
+# Default owner for paths not listed below (adjust when you add a V0-only reviewer).
+* @nandusenusa-9266
+
+# Backend: APIs, data layer, migrations, auth plumbing
+/app/api/** @nandusenusa-9266
+/lib/** @nandusenusa-9266
+/middleware.ts @nandusenusa-9266
+/scripts/** @nandusenusa-9266
+/app/auth/** @nandusenusa-9266
+
+# Sensitive / global app wiring
+/app/layout.tsx @nandusenusa-9266
+/app/globals.css @nandusenusa-9266
+/styles/** @nandusenusa-9266
+/env.example @nandusenusa-9266
+/next.config.mjs @nandusenusa-9266
+
+# V0 / UI (same owner until a design collaborator is added; then add e.g. @v0-designer)
+/components/** @nandusenusa-9266

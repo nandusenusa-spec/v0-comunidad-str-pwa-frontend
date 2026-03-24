@@ -1,0 +1,12 @@
+---
+description: Rules for API routes, lib, auth, middleware, and SQL scripts
+globs: app/api/**,lib/**,middleware.ts,app/auth/**,scripts/**,env.example,next.config.mjs
+alwaysApply: false
+---
+
+# Backend / server scope
+
+- Owns auth flows, RLS expectations, Supabase server and service clients, webhooks, and migrations under `scripts/`.
+- Expose data to the UI via stable, typed surfaces: Route Handlers, Server Actions, or documented browser-safe clients with RLS.
+- Do **not** strip security checks to “make the UI work”; adjust RLS or server logic instead.
+- Coordinate before large changes to `app/globals.css` or root layout that affect V0 exports.
